@@ -1,6 +1,6 @@
 package com.gdg.backend;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
 import com.gdg.backend.domain.User;
 import com.gdg.backend.domain.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -20,20 +20,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest
 @ActiveProfiles("local")
 @Transactional
-class GoogleAccountServiceTest {
+class LoginServiceTest {
 
     @Autowired
-    private GoogleAccountService accounts;
+    private LoginService accounts;
 
     @Autowired
     private UserRepository users;
 
     @Test
     void repeatLoginUsesTheSameMember() {
-        accounts.registerIfNeeded(token("student@knu.ac.kr", true, "knu.ac.kr"));
+        accounts.register(token("student@knu.ac.kr", true, "knu.ac.kr"));
         User member = accounts.getUser("google-student-id");
 
-        accounts.registerIfNeeded(token("renamed@knu.ac.kr", true, "knu.ac.kr"));
+        accounts.register(token("renamed@knu.ac.kr", true, "knu.ac.kr"));
 
         assertEquals(member.getId(), accounts.getUser("google-student-id").getId());
         assertEquals("student@knu.ac.kr", member.getEmail());
@@ -49,7 +49,7 @@ class GoogleAccountServiceTest {
     })
     void deniesAccountsOutsideTheSchoolPolicy(String email, boolean verified, String hostedDomain) {
         var exception = assertThrows(OAuth2AuthenticationException.class,
-                () -> accounts.registerIfNeeded(token(email, verified, hostedDomain)));
+                () -> accounts.register(token(email, verified, hostedDomain)));
 
         assertEquals("school_account_required", exception.getError().getErrorCode());
         assertTrue(users.findByGoogleSubject("google-student-id").isEmpty());
@@ -60,7 +60,7 @@ class GoogleAccountServiceTest {
         users.save(new User("Student@knu.ac.kr", "기존회원"));
 
         var exception = assertThrows(OAuth2AuthenticationException.class,
-                () -> accounts.registerIfNeeded(token("student@knu.ac.kr", true, "knu.ac.kr")));
+                () -> accounts.register(token("student@knu.ac.kr", true, "knu.ac.kr")));
 
         assertEquals("account_link_required", exception.getError().getErrorCode());
         assertTrue(users.findByGoogleSubject("google-student-id").isEmpty());
