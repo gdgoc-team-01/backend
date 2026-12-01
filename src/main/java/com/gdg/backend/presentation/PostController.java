@@ -3,11 +3,17 @@ package com.gdg.backend.presentation;
 import com.gdg.backend.application.LoginService;
 import com.gdg.backend.application.post.PostService;
 import com.gdg.backend.application.post.dto.PostRequest;
+import com.gdg.backend.config.SwaggerConfiguration;
 import com.gdg.backend.domain.DomainException;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostImage;
 import com.gdg.backend.domain.post.PostType;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -28,12 +34,18 @@ import tools.jackson.databind.ObjectMapper;
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
+@Tag(name = "Posts", description = "분실물 및 습득물 게시글 API")
 public class PostController {
     private final PostService posts;
     private final LoginService accounts;
     private final ObjectMapper mapper;
 
     @GetMapping
+    @Operation(summary = "게시글 목록 조회", description = "종류, 구역, 정렬 순서로 게시글을 필터링합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "조회 성공"),
+            @ApiResponse(responseCode = "400", description = "잘못된 필터 또는 정렬 조건")
+    })
     List<PostView> list(@RequestParam(required = false) String kind,
                         @RequestParam(required = false) String zoneLabel,
                         @RequestParam(defaultValue = "newest") String sort) {
@@ -50,11 +62,21 @@ public class PostController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "게시글 상세 조회")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "조회 성공"),
+            @ApiResponse(responseCode = "404", description = "게시글을 찾을 수 없음")
+    })
     PostView get(@PathVariable Long id) {
         return PostView.from(posts.get(id));
     }
 
     @GetMapping("/{id}/image")
+    @Operation(summary = "게시글 이미지 조회")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "이미지 조회 성공"),
+            @ApiResponse(responseCode = "404", description = "이미지를 찾을 수 없음")
+    })
     ResponseEntity<byte[]> image(@PathVariable Long id) {
         PostImage image = posts.image(id);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.getMediaType()))
@@ -63,12 +85,26 @@ public class PostController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "게시글 생성", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "생성 성공"),
+            @ApiResponse(responseCode = "400", description = "잘못된 요청"),
+            @ApiResponse(responseCode = "401", description = "로그인 필요")
+    })
     PostView create(@AuthenticationPrincipal OidcUser user, @ModelAttribute PostForm form) throws IOException {
         return PostView.from(posts.create(accounts.getUser(user.getSubject()).getId(),
                 request(form), form.upload()));
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "게시글 수정", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "수정 성공"),
+            @ApiResponse(responseCode = "400", description = "잘못된 요청"),
+            @ApiResponse(responseCode = "401", description = "로그인 필요"),
+            @ApiResponse(responseCode = "403", description = "게시글 작성자가 아님"),
+            @ApiResponse(responseCode = "404", description = "게시글을 찾을 수 없음")
+    })
     PostView update(@AuthenticationPrincipal OidcUser user, @PathVariable Long id,
                     @ModelAttribute PostForm form) throws IOException {
         return PostView.from(posts.update(id, accounts.getUser(user.getSubject()).getId(),
@@ -77,6 +113,13 @@ public class PostController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "게시글 삭제", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "삭제 성공"),
+            @ApiResponse(responseCode = "401", description = "로그인 필요"),
+            @ApiResponse(responseCode = "403", description = "게시글 작성자가 아님"),
+            @ApiResponse(responseCode = "404", description = "게시글을 찾을 수 없음")
+    })
     void delete(@AuthenticationPrincipal OidcUser user, @PathVariable Long id) {
         posts.delete(id, accounts.getUser(user.getSubject()).getId());
     }
