@@ -1,6 +1,6 @@
 package com.gdg.backend.presentation;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
 import com.gdg.backend.application.post.PostService;
 import com.gdg.backend.application.post.dto.PostRequest;
 import com.gdg.backend.domain.DomainException;
@@ -30,7 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class PostController {
     private final PostService posts;
-    private final GoogleAccountService accounts;
+    private final LoginService accounts;
     private final ObjectMapper mapper;
 
     @GetMapping

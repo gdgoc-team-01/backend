@@ -15,6 +15,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             """)
     List<Post> search(PostType type, String zone, Sort sort);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<Post> findForChatById(Long id);
+
     @EntityGraph(attributePaths = "image")
     Optional<Post> findWithImageById(Long id);
 }
