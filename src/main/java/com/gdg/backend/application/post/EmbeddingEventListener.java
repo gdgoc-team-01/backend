@@ -4,6 +4,7 @@ import com.gdg.backend.infra.outbox.EmbeddingOutbox;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostType;
 import com.gdg.backend.infra.ai.AiServerClient;
+import com.gdg.backend.infra.ai.dto.AiEmbeddingResponse;
 import com.gdg.backend.infra.ai.dto.LostEmbedRequest;
 import java.net.URI;
 import java.time.Duration;
@@ -22,11 +23,14 @@ import org.springframework.web.client.RestClient;
 public class EmbeddingEventListener {
 
     private final EmbeddingOutboxHandler embeddingOutboxHandler;
+    private final EmbeddingResultRecorder recorder;
     private final AiServerClient aiClient;
     private final RestClient imageClient;
 
-    public EmbeddingEventListener(EmbeddingOutboxHandler embeddingOutboxHandler, AiServerClient aiClient) {
+    public EmbeddingEventListener(EmbeddingOutboxHandler embeddingOutboxHandler,
+                                  EmbeddingResultRecorder recorder, AiServerClient aiClient) {
         this.embeddingOutboxHandler = embeddingOutboxHandler;
+        this.recorder = recorder;
         this.aiClient = aiClient;
 
         var factory = new SimpleClientHttpRequestFactory();
@@ -44,37 +48,30 @@ public class EmbeddingEventListener {
 
     private void process(EmbeddingOutbox task) {
         Post post = embeddingOutboxHandler.findPost(task.getPostId());
-        if (post.getType() == PostType.LOST) {
-            embedText(post);
-        }
-        if (post.getType() == PostType.FOUND) {
-            embedImage(post);
-        }
-
-        embeddingOutboxHandler.delete(task.getId());
+        AiEmbeddingResponse response = post.getType() == PostType.LOST ? embedText(post) : embedImage(post);
+        recorder.record(task.getId(), post.getId(), response);
     }
 
-    private void embedText(Post post) {
-        aiClient.embedLost(new LostEmbedRequest(post.getItemName(), post.getDescription()));
+    private AiEmbeddingResponse embedText(Post post) {
+        return aiClient.embedLost(new LostEmbedRequest(post.getItemName(), post.getDescription()));
     }
 
-    private void embedImage(Post post) {
+    private AiEmbeddingResponse embedImage(Post post) {
         if (post.getImage() != null) {
-            sendImage(post, post.getImage().getData(), MediaType.parseMediaType(post.getImage().getMediaType()));
-            return;
+            return sendImage(post.getImage().getData(), MediaType.parseMediaType(post.getImage().getMediaType()));
         }
         URI uri = URI.create(post.getImageUrl());
         var response = imageClient.get().uri(uri).retrieve().toEntity(byte[].class);
-        sendImage(post, response.getBody(), response.getHeaders().getContentType());
+        return sendImage(response.getBody(), response.getHeaders().getContentType());
     }
 
-    private void sendImage(Post post, byte[] bytes, MediaType contentType) {
+    private AiEmbeddingResponse sendImage(byte[] bytes, MediaType contentType) {
         var image = new ByteArrayResource(bytes) {
             @Override
             public String getFilename() {
                 return "image";
             }
         };
-        aiClient.embedFound(image, contentType);
+        return aiClient.embedFound(image, contentType);
     }
 }

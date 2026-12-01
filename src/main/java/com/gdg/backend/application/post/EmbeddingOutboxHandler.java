@@ -28,9 +28,4 @@ public class EmbeddingOutboxHandler {
     public Optional<EmbeddingOutbox> find(Long id) {
         return repository.findById(id);
     }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void delete(Long id) {
-        repository.deleteById(id);
-    }
 }
