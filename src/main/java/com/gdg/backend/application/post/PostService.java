@@ -61,8 +61,8 @@ public class PostService {
     }
 
     private void edit(Post post, PostRequest request, PostImage image) {
-        post.edit(request.title(), request.zoneLabel(), request.description(),
-                request.lastSeenAt(), request.noticedMissingAt(), request.foundAt(), image);
+        post.edit(request.title(), request.zoneLabel(), request.locationX(), request.locationY(),
+                request.description(), request.lastSeenAt(), request.noticedMissingAt(), request.foundAt(), image);
     }
 
     private Post ownedPost(Long id, Long authorId) {

@@ -14,6 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -65,10 +66,14 @@ public class Post extends BaseEntity {
         this.type = type;
     }
 
-    public void edit(String title, String zone, String description, OffsetDateTime lastSeenAt,
-                     OffsetDateTime noticedMissingAt, OffsetDateTime foundAt, PostImage upload) {
+    public void edit(String title, String zone, BigDecimal locationX, BigDecimal locationY, String description,
+                     OffsetDateTime lastSeenAt, OffsetDateTime noticedMissingAt, OffsetDateTime foundAt,
+                     PostImage upload) {
         if (zone == null || !zone.matches("zone[1-5]")) {
             throw new DomainException("구역은 zone1부터 zone5까지 선택할 수 있습니다.");
+        }
+        if (locationX == null || locationY == null) {
+            throw new DomainException("지도 좌표를 입력해주세요.");
         }
         if (type == PostType.FOUND && foundAt == null) {
             throw new DomainException("습득 시각을 입력해주세요.");
@@ -78,7 +83,8 @@ public class Post extends BaseEntity {
             imageUrl = null;
         }
         zoneLabel = zone;
-        update(title, description, null, null, lastSeenAt, noticedMissingAt, foundAt, imageUrl);
+        update(title, description, locationX.setScale(2, RoundingMode.HALF_UP),
+                locationY.setScale(2, RoundingMode.HALF_UP), lastSeenAt, noticedMissingAt, foundAt, imageUrl);
     }
 
     public Post(PostType type, String itemName, String description,

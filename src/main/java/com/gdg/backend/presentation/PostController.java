@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -135,8 +136,8 @@ public class PostController {
         if (times == null) {
             throw new DomainException("시간 정보를 입력해주세요.");
         }
-        return new PostRequest(type, form.title(), form.zoneLabel(), form.description(),
-                times.lastSeenAt(), times.noticedMissingAt(), times.foundAt());
+        return new PostRequest(type, form.title(), form.zoneLabel(), form.locationX(), form.locationY(),
+                form.description(), times.lastSeenAt(), times.noticedMissingAt(), times.foundAt());
     }
 
     private static PostType parseKind(String kind) {
@@ -145,8 +146,8 @@ public class PostController {
         throw new DomainException("kind는 lost 또는 found여야 합니다.");
     }
 
-    public record PostForm(String kind, String title, String zoneLabel, String description,
-                           String time, MultipartFile image) {
+    public record PostForm(String kind, String title, String zoneLabel, BigDecimal locationX, BigDecimal locationY,
+                           String description, String time, MultipartFile image) {
         PostImage upload() throws IOException {
             return image == null ? null : new PostImage(image.getBytes());
         }

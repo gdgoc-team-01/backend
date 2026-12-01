@@ -12,6 +12,7 @@ import java.io.InputStreamReader;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.*;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.Duration;
 import java.util.List;
@@ -60,7 +61,7 @@ class ChatMessageApiTest {
         users.save(User.fromGoogle("stream-c@example.com", "외부인", "stream-c"));
         var post = new Post(author.getId(), PostType.LOST);
         var now = OffsetDateTime.now();
-        post.edit("열쇠", "zone1", "열쇠입니다", now, now, null, null);
+        post.edit("열쇠", "zone1", new BigDecimal("100"), new BigDecimal("200"), "열쇠입니다", now, now, null, null);
         Long postId = posts.save(post).getId();
         try (var reader = login("stream-a"); var sender = login("stream-b"); var outsider = login("stream-c")) {
             String csrf = get(sender, "/csrf").body();
