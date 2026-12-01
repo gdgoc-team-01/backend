@@ -30,11 +30,12 @@ class GoogleLoginConfiguration {
                         paths.matcher("/oauth2/authorization/google"), paths.matcher("/login/oauth2/code/google"),
                         paths.matcher("/login/success"), paths.matcher("/login/failed"),
                         paths.matcher("/me"), paths.matcher("/csrf"), paths.matcher("/logout"),
-                        paths.matcher("/api/posts/**"), paths.matcher("/api/chatrooms/**"), updateUser, deleteUser))
+                        paths.matcher("/api/posts/**"), paths.matcher("/api/chatrooms/**"),
+                        paths.matcher("/api/matches/**"), updateUser, deleteUser))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/login/success", "/me", "/csrf").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
-                        .requestMatchers("/api/posts/**", "/api/chatrooms/**").authenticated()
+                        .requestMatchers("/api/posts/**", "/api/chatrooms/**", "/api/matches/**").authenticated()
                         .requestMatchers(updateUser, deleteUser).authenticated()
                         .anyRequest().permitAll())
                 .logout(logout -> logout
