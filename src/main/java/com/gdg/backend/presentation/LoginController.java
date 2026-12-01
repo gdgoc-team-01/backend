@@ -2,6 +2,7 @@ package com.gdg.backend.presentation;
 
 import com.gdg.backend.application.LoginService;
 import com.gdg.backend.config.SwaggerConfiguration;
+import com.gdg.backend.presentation.dto.AccountResponse;
 import com.gdg.backend.presentation.dto.UserResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -55,6 +56,18 @@ class LoginController {
     UserResponse me(@AuthenticationPrincipal OidcUser principal) {
         var user = accounts.getUser(principal.getSubject());
         return new UserResponse(user.getId(), user.getNickname());
+    }
+
+    /** 프론트 명세 경로. /me와 달리 이메일을 포함하고 ID를 문자열로 내려준다. */
+    @GetMapping("/api/auth/me")
+    @Operation(summary = "내 계정 정보 조회", description = "이메일을 포함한 로그인 사용자 정보입니다. id는 문자열입니다.",
+            security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "조회 성공"),
+            @ApiResponse(responseCode = "401", description = "로그인 필요")
+    })
+    AccountResponse authMe(@AuthenticationPrincipal OidcUser principal) {
+        return AccountResponse.from(accounts.getUser(principal.getSubject()));
     }
 
     @GetMapping("/csrf")
