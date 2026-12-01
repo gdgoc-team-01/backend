@@ -1,7 +1,13 @@
 package com.gdg.backend.presentation;
 
 import com.gdg.backend.application.LoginService;
+import com.gdg.backend.config.SwaggerConfiguration;
 import com.gdg.backend.presentation.dto.UserResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -15,33 +21,52 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
+@Tag(name = "Authentication", description = "Google 로그인 및 세션 API")
 class LoginController {
 
     private final LoginService accounts;
 
     @GetMapping(value = "/", produces = "text/html;charset=UTF-8")
+    @Operation(summary = "로그인 페이지 조회")
     Resource loginPage() {
         return new ClassPathResource("templates/login.html");
     }
 
     @GetMapping(value = "/login/success", produces = "text/html;charset=UTF-8")
+    @Operation(summary = "로그인 성공 페이지 조회", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
     Resource success() {
         return new ClassPathResource("templates/login-success.html");
     }
 
     @GetMapping(value = "/login/failed", produces = "text/html;charset=UTF-8")
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @Operation(summary = "로그인 실패 페이지 조회")
+    @ApiResponse(responseCode = "401", description = "로그인 실패")
     Resource failure() {
         return loginPage();
     }
 
     @GetMapping("/me")
+    @Operation(summary = "내 사용자 정보 조회", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "조회 성공"),
+            @ApiResponse(responseCode = "401", description = "로그인 필요")
+    })
     UserResponse me(@AuthenticationPrincipal OidcUser principal) {
         var user = accounts.getUser(principal.getSubject());
         return new UserResponse(user.getId(), user.getNickname());
     }
 
     @GetMapping("/csrf")
+    @Operation(
+            summary = "CSRF 토큰 조회",
+            description = "상태 변경 API 호출 시 응답의 headerName과 token을 HTTP 헤더로 전달합니다.",
+            security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH)
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "CSRF 토큰 조회 성공"),
+            @ApiResponse(responseCode = "401", description = "로그인 필요")
+    })
     CsrfResponse csrf(CsrfToken csrfToken) {
         return new CsrfResponse(csrfToken.getHeaderName(), csrfToken.getToken());
     }
