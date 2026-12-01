@@ -1,6 +1,6 @@
 package com.gdg.backend.infra;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +22,7 @@ class GoogleLoginConfiguration {
     @Bean
     SecurityFilterChain googleLoginFilterChain(HttpSecurity http,
                                                ObjectProvider<ClientRegistrationRepository> clients,
-                                               GoogleAccountService accounts) throws Exception {
+                                               LoginService accounts) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         var updateUser = paths.matcher(HttpMethod.PATCH, "/users/{id}");
         var deleteUser = paths.matcher(HttpMethod.DELETE, "/users/{id}");
@@ -58,7 +58,7 @@ class GoogleLoginConfiguration {
                     .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(authorizationRequests))
                     .userInfoEndpoint(endpoint -> endpoint.oidcUserService(request -> {
                         var principal = oidcUsers.loadUser(request);
-                        accounts.registerIfNeeded(request.getIdToken());
+                        accounts.register(request.getIdToken());
                         return principal;
                     })));
         }

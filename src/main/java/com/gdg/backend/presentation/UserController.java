@@ -1,6 +1,7 @@
 package com.gdg.backend.presentation;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
+import com.gdg.backend.application.NicknameGenerator;
 import com.gdg.backend.application.UserService;
 import com.gdg.backend.domain.User;
 import com.gdg.backend.presentation.dto.NicknameRecommendResponse;
@@ -20,11 +21,12 @@ import jakarta.validation.Valid;
 public class UserController {
 
     private final UserService userService;
-    private final GoogleAccountService accounts;
+    private final NicknameGenerator nicknameGenerator;
+    private final LoginService accounts;
 
     @GetMapping("/nickname/recommend")
     public NicknameRecommendResponse recommendNickname() {
-        String nickname = userService.recommendNickname();
+        String nickname = nicknameGenerator.recommendNickname();
         return new NicknameRecommendResponse(nickname);
     }
 
