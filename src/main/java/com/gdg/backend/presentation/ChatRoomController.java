@@ -1,6 +1,6 @@
 package com.gdg.backend.presentation;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
 import com.gdg.backend.application.chat.ChatRoomService;
 import com.gdg.backend.application.chat.dto.ChatRoomSummary;
 import com.gdg.backend.presentation.dto.OpenChatRoomRequest;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 class ChatRoomController {
 
-    private final GoogleAccountService accounts;
+    private final LoginService accounts;
     private final ChatRoomService rooms;
 
     @GetMapping

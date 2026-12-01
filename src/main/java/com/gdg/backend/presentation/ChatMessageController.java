@@ -1,6 +1,6 @@
 package com.gdg.backend.presentation;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
 import com.gdg.backend.application.chat.ChatMessageService;
 import com.gdg.backend.application.chat.dto.ChatMessageView;
 import com.gdg.backend.presentation.dto.SendChatMessageRequest;
@@ -23,7 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequiredArgsConstructor
 class ChatMessageController {
 
-    private final GoogleAccountService accounts;
+    private final LoginService accounts;
     private final ChatMessageService messages;
     private final ChatMessageStreams streams;
 

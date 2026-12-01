@@ -1,9 +1,9 @@
 package com.gdg.backend.application;
 
 import com.gdg.backend.domain.User;
+import com.gdg.backend.domain.GoogleAccountCreationException;
 import com.gdg.backend.domain.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -13,16 +13,16 @@ import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
-public class GoogleAccountService {
+public class LoginService {
 
     private static final String SCHOOL_DOMAIN = "knu.ac.kr";
 
     private final UserRepository userRepository;
-    private final UserService userService;
+    private final NicknameGenerator nicknameGenerator;
 
-    public void registerIfNeeded(OidcIdToken token) {
+    public void register(OidcIdToken token) {
         String email = token.getEmail();
-        if (email == null || !Boolean.TRUE.equals(token.getEmailVerified())
+        if (!Boolean.TRUE.equals(token.getEmailVerified())
                 || !email.toLowerCase(Locale.ROOT).endsWith("@" + SCHOOL_DOMAIN)
                 || !SCHOOL_DOMAIN.equalsIgnoreCase(token.getClaimAsString("hd"))) {
             throw new OAuth2AuthenticationException(new OAuth2Error("school_account_required"));
@@ -41,8 +41,8 @@ public class GoogleAccountService {
         }
 
         try {
-            userRepository.save(User.fromGoogle(email, userService.recommendNickname(), subject));
-        } catch (DataIntegrityViolationException exception) {
+            userRepository.saveGoogleUser(User.fromGoogle(email, nicknameGenerator.recommendNickname(), subject));
+        } catch (GoogleAccountCreationException exception) {
             if (userRepository.findByGoogleSubject(subject).isEmpty()) {
                 throw new OAuth2AuthenticationException(new OAuth2Error("account_creation_failed"), exception);
             }

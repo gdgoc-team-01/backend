@@ -1,6 +1,6 @@
 package com.gdg.backend.presentation;
 
-import com.gdg.backend.application.GoogleAccountService;
+import com.gdg.backend.application.LoginService;
 import com.gdg.backend.presentation.dto.UserResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 class LoginController {
 
-    private final GoogleAccountService accounts;
+    private final LoginService accounts;
 
     @GetMapping(value = "/", produces = "text/html;charset=UTF-8")
     Resource loginPage() {

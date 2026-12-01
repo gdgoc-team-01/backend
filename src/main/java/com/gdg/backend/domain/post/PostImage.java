@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PostImage {
+
     @Id @GeneratedValue
     private Long id;
     @Column(nullable = false, length = 1048576)
