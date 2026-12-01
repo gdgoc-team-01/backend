@@ -2,7 +2,6 @@ package com.gdg.backend.application;
 
 import com.gdg.backend.domain.User;
 import com.gdg.backend.domain.UserRepository;
-import com.gdg.backend.infra.RandomNicknameGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,20 +16,6 @@ public class UserService {
     public User getUser(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
-    }
-
-    public String recommendNickname() {
-        RandomNicknameGenerator generator = new RandomNicknameGenerator();
-
-        for(int attempt = 0; attempt < 100; attempt++) {
-            String nickname = generator.generateRandomNickname();
-
-            if(!userRepository.existsByNickname(nickname)) {
-                return nickname;
-            }
-        }
-
-        throw new NicknameGenerationException("추천 닉네임을 생성하지 못했습니다.");
     }
 
     public List<User> getUsers() {
