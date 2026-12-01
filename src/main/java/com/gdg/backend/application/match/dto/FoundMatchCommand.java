@@ -34,6 +34,11 @@ public record FoundMatchCommand(String itemName, String description, MultipartFi
         }
     }
 
+    /** 사진만 바꾼 같은 입력(예: 마스킹한 사진으로 교체). */
+    public FoundMatchCommand withImage(MultipartFile replacement) {
+        return new FoundMatchCommand(itemName, description, replacement, foundAt, location);
+    }
+
     public FoundMatchRequest toAiRequest() {
         return new FoundMatchRequest(itemName, description, image, foundAt, location.toAiLocation());
     }

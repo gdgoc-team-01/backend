@@ -1,6 +1,7 @@
 package com.gdg.backend.presentation;
 
 import com.gdg.backend.application.AiServerUnavailableException;
+import com.gdg.backend.application.AttemptExpiredException;
 import com.gdg.backend.application.DuplicateException;
 import com.gdg.backend.application.NicknameGenerationException;
 import com.gdg.backend.application.NotFoundException;
@@ -17,6 +18,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public String handleNotFound(NotFoundException exception) {
+        return exception.getMessage();
+    }
+
+    @ExceptionHandler(AttemptExpiredException.class)
+    @ResponseStatus(HttpStatus.GONE)
+    public String handleAttemptExpired(AttemptExpiredException exception) {
         return exception.getMessage();
     }
 
