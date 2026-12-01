@@ -108,13 +108,13 @@ class MeApiTest {
     }
 
     @Test
-    void unsupportedOrMissingCollectionIsRejected() throws Exception {
+    void unknownOrMissingCollectionIsRejected() throws Exception {
         MockHttpSession me = support.registerAndLogin("me-coll");
 
         mvc.perform(get("/api/me/posts").param("collection", "favorites").session(me))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/me/posts").param("collection", "recent").session(me))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/me/posts").param("collection", "unknown").session(me))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/me/posts").session(me)).andExpect(status().isBadRequest());

@@ -44,7 +44,7 @@ public class PostService {
         return postRepository.search(type, zone, status, sort);
     }
 
-    /** 마이페이지 모음. 관심 글과 최근 본 글은 아직 지원하지 않는다. */
+    /** 마이페이지 모음 중 작성·완료 기록에서 만드는 것. 관심 글과 최근 본 글은 PostBookmarkService가 맡는다. */
     public List<Post> mine(Long userId, String collection) {
         Sort newest = Sort.by(Sort.Direction.DESC, "createdAt", "id");
         if (collection == null) {
@@ -54,7 +54,6 @@ public class PostService {
             case "authored" -> postRepository.findByAuthorId(userId, newest);
             case "recovered" -> postRepository.findRecovered(userId, newest);
             case "returned" -> postRepository.findReturned(userId, newest);
-            case "favorites", "recent" -> throw new DomainException("아직 지원하지 않는 모음입니다: " + collection);
             default -> throw new DomainException(
                     "collection은 favorites, authored, recent, recovered, returned 중 하나여야 합니다.");
         };
