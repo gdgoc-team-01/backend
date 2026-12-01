@@ -26,6 +26,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Post extends BaseEntity {
 
+    public static final int MAX_ITEM_NAME_LENGTH = 100;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -118,12 +120,21 @@ public class Post extends BaseEntity {
         this.imageUrl = imageUrl;
     }
 
+    /** AI 서버가 item_name을 공백 제거 후 1~100자로 제한하므로(코드포인트 기준) 같은 기준으로 맞춘다. */
+    public static void requireValidItemName(String itemName) {
+        if (itemName == null || itemName.isBlank()) {
+            throw new DomainException("물건 이름을 입력해주세요.");
+        }
+        String stripped = itemName.strip();
+        if (stripped.codePointCount(0, stripped.length()) > MAX_ITEM_NAME_LENGTH) {
+            throw new DomainException("물건 이름은 " + MAX_ITEM_NAME_LENGTH + "자 이내여야 합니다.");
+        }
+    }
+
     private void validate(PostType type, String itemName, String description,
             BigDecimal locationX, BigDecimal locationY, OffsetDateTime lastSeenAt,
             OffsetDateTime noticedMissingAt, String imageUrl) {
-        if (itemName == null || itemName.isBlank() || itemName.length() > 255) {
-            throw new DomainException("물건 이름은 비어 있을 수 없으며 255자 이내여야 합니다.");
-        }
+        requireValidItemName(itemName);
 
         if ((locationX == null || locationY == null) && zoneLabel == null) {
             throw new DomainException("지도 좌표를 입력해주세요.");

@@ -156,6 +156,24 @@ class MatchApiTest {
     }
 
     @Test
+    void itemNameIsLimitedToWhatTheAiServerAccepts() throws Exception {
+        MockHttpSession user = session("match-name-user");
+
+        mvc.perform(signed(user, form("lost", "가".repeat(101), "설명", LOST_TIME, "10", "20")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(user, form("found", "나".repeat(101), null, FOUND_TIME, "10", "20")
+                .file("image", png())))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(user, form("lost", " ", "설명", LOST_TIME, "10", "20")))
+                .andExpect(status().isBadRequest());
+        assertThat(ai.calls).isZero();
+
+        mvc.perform(signed(user, form("lost", "가".repeat(100), "설명", LOST_TIME, "10", "20")))
+                .andExpect(status().isOk());
+        assertThat(ai.calls).isEqualTo(1);
+    }
+
+    @Test
     void aiServerFailureIsNotTurnedIntoAnEmptyResult() throws Exception {
         MockHttpSession user = session("match-failure-user");
 
@@ -191,8 +209,12 @@ class MatchApiTest {
 
     private MockMultipartHttpServletRequestBuilder form(String kind, String description, String time,
                                                         String x, String y) {
-        var form = multipart("/api/matches").param("kind", kind)
-                .param("title", kind.equals("lost") ? "에어팟 프로" : "지갑");
+        return form(kind, kind.equals("lost") ? "에어팟 프로" : "지갑", description, time, x, y);
+    }
+
+    private MockMultipartHttpServletRequestBuilder form(String kind, String title, String description, String time,
+                                                        String x, String y) {
+        var form = multipart("/api/matches").param("kind", kind).param("title", title);
         if (description != null) form.param("description", description);
         if (time != null) form.param("time", time);
         if (x != null) form.param("locationX", x);

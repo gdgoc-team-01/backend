@@ -64,9 +64,8 @@ public class AiServerClient {
                 .body(AiEmbeddingResponse.class), "AI embedding response body is empty");
     }
 
-    public AiEmbeddingResponse embedFound(Long postId, Resource image, MediaType contentType) {
+    public AiEmbeddingResponse embedFound(Resource image, MediaType contentType) {
         var body = new LinkedMultiValueMap<String, Object>();
-        body.add("post_id", postId.toString());
         var headers = new HttpHeaders();
         headers.setContentType(contentType);
         body.add("image", new HttpEntity<>(image, headers));

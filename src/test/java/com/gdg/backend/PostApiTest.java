@@ -140,6 +140,17 @@ class PostApiTest {
         assertThat(unchanged.getLocationY()).isEqualByComparingTo("20");
     }
 
+    @Test
+    void itemNameIsLimitedToWhatTheAiServerAccepts() throws Exception {
+        MockHttpSession owner = session("pc-name");
+        byte[] image = png();
+
+        mvc.perform(signed(owner, found(multipart("/api/posts").file("image", image), "가".repeat(101))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(owner, found(multipart("/api/posts").file("image", image), "가".repeat(100))))
+                .andExpect(status().isCreated());
+    }
+
     private byte[] png() throws Exception {
         var buffer = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB), "png", buffer);

@@ -2,6 +2,7 @@ package com.gdg.backend.application.match.dto;
 
 import com.gdg.backend.domain.DomainException;
 import com.gdg.backend.domain.common.ImageMediaType;
+import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.infra.ai.dto.FoundMatchRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,9 +14,7 @@ public record FoundMatchCommand(String itemName, String description, MultipartFi
                                 OffsetDateTime foundAt, MapPoint location) {
 
     public FoundMatchCommand {
-        if (itemName == null || itemName.isBlank()) {
-            throw new DomainException("물건 이름을 입력해주세요.");
-        }
+        Post.requireValidItemName(itemName);
         if (description != null && description.isBlank()) {
             description = null;
         }

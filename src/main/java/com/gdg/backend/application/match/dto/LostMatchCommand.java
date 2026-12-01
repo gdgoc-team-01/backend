@@ -1,6 +1,7 @@
 package com.gdg.backend.application.match.dto;
 
 import com.gdg.backend.domain.DomainException;
+import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.infra.ai.dto.LostMatchRequest;
 import java.time.OffsetDateTime;
 
@@ -9,9 +10,7 @@ public record LostMatchCommand(String itemName, String description, OffsetDateTi
                                OffsetDateTime noticedMissingAt, MapPoint location) {
 
     public LostMatchCommand {
-        if (itemName == null || itemName.isBlank()) {
-            throw new DomainException("물건 이름을 입력해주세요.");
-        }
+        Post.requireValidItemName(itemName);
         if (description == null || description.isBlank()) {
             throw new DomainException("분실물 설명을 입력해주세요.");
         }
