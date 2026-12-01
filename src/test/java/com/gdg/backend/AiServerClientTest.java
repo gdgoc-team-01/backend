@@ -156,6 +156,25 @@ class AiServerClientTest {
         assertThat(response.category()).isEqualTo("OTHER");
     }
 
+    @Test
+    void maskSendsOnlyTheImageAndReturnsTheJpegBytes() {
+        byte[] masked = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 0x01, 0x02};
+        server.expect(requestTo("http://ai.test/ai/mask")).andExpect(method(POST))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(request -> assertThat(partNames(bodyText(request))).containsExactly("image"))
+                .andRespond(withSuccess(masked, MediaType.IMAGE_JPEG));
+
+        byte[] response = client.mask(new ByteArrayResource("fake-image".getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public String getFilename() {
+                return "image";
+            }
+        }, MediaType.IMAGE_PNG);
+
+        server.verify();
+        assertThat(response).isEqualTo(masked);
+    }
+
     private static MockMultipartFile image() {
         return new MockMultipartFile("image", "photo.png", "image/png", "fake-image".getBytes(StandardCharsets.UTF_8));
     }

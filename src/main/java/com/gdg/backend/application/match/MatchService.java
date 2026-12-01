@@ -1,9 +1,9 @@
 package com.gdg.backend.application.match;
 
+import com.gdg.backend.application.AiCalls;
 import com.gdg.backend.application.AiServerUnavailableException;
 import com.gdg.backend.application.match.dto.FoundMatchCommand;
 import com.gdg.backend.application.match.dto.LostMatchCommand;
-import com.gdg.backend.domain.DomainException;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostRepository;
 import com.gdg.backend.domain.post.PostType;
@@ -17,8 +17,6 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
 
 /**
  * 게시글 등록 전 AI 매칭. 입력은 저장되지 않은 초안이며, AI 서버가 돌려준 순위를 유지한 채
@@ -48,20 +46,7 @@ public class MatchService {
         if (client == null) {
             throw new AiServerUnavailableException("AI 매칭 서비스를 사용할 수 없습니다.");
         }
-        try {
-            return request.apply(client);
-        } catch (RestClientResponseException e) {
-            int status = e.getStatusCode().value();
-            if (status == 413 || status == 415) {
-                throw new DomainException("이미지를 처리할 수 없습니다. 다른 사진으로 시도해주세요.");
-            }
-            if (status == 422) {
-                throw new DomainException("입력 정보를 확인해주세요.");
-            }
-            throw new AiServerUnavailableException("AI 매칭 서비스를 사용할 수 없습니다.", e);
-        } catch (RestClientException e) {
-            throw new AiServerUnavailableException("AI 매칭 서비스를 사용할 수 없습니다.", e);
-        }
+        return AiCalls.translate(() -> request.apply(client));
     }
 
     private List<Post> candidates(AiMatchResponse response, PostType wanted) {
