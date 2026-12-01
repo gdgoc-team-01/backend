@@ -1,6 +1,7 @@
 package com.gdg.backend;
 
 import com.gdg.backend.application.LoginService;
+import com.gdg.backend.domain.GoogleAccountCreationException;
 import com.gdg.backend.domain.User;
 import com.gdg.backend.domain.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,14 @@ class LoginServiceTest {
 
     @Autowired
     private UserRepository users;
+
+    @Test
+    void googleUserSaveReportsConstraintFailureAsAccountCreationException() {
+        users.saveAndFlush(new User("first@knu.ac.kr", "중복닉네임"));
+        User newUser = User.fromGoogle("second@knu.ac.kr", "중복닉네임", "new-google-id");
+
+        assertThrows(GoogleAccountCreationException.class, () -> users.saveGoogleUser(newUser));
+    }
 
     @Test
     void repeatLoginUsesTheSameMember() {

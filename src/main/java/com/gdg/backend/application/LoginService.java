@@ -1,9 +1,9 @@
 package com.gdg.backend.application;
 
 import com.gdg.backend.domain.User;
+import com.gdg.backend.domain.GoogleAccountCreationException;
 import com.gdg.backend.domain.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -41,8 +41,8 @@ public class LoginService {
         }
 
         try {
-            userRepository.save(User.fromGoogle(email, nicknameGenerator.recommendNickname(), subject));
-        } catch (DataIntegrityViolationException exception) {
+            userRepository.saveGoogleUser(User.fromGoogle(email, nicknameGenerator.recommendNickname(), subject));
+        } catch (GoogleAccountCreationException exception) {
             if (userRepository.findByGoogleSubject(subject).isEmpty()) {
                 throw new OAuth2AuthenticationException(new OAuth2Error("account_creation_failed"), exception);
             }
