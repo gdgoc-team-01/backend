@@ -32,8 +32,9 @@ public class Post extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // AI 서버가 SQL로 읽는 컬럼 이름(post_type)과 맞춘다. 기본 이름 변환으로는 type이 된다.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "post_type", nullable = false)
     private PostType type;
 
     @Column(nullable = false)
@@ -42,10 +43,11 @@ public class Post extends BaseEntity {
     @Column(columnDefinition = "text")
     private String description;
 
-    @Column(precision = 6, scale = 2)
+    // 기본 이름 변환은 locationx가 되므로, AI 서버가 SQL로 읽는 location_x/location_y로 명시한다.
+    @Column(name = "location_x", precision = 6, scale = 2)
     private BigDecimal locationX;
 
-    @Column(precision = 6, scale = 2)
+    @Column(name = "location_y", precision = 6, scale = 2)
     private BigDecimal locationY;
 
     private OffsetDateTime lastSeenAt;
@@ -62,6 +64,20 @@ public class Post extends BaseEntity {
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private PostImage image;
+
+    /** AI 서버가 임베딩과 함께 분류한 카테고리. 분류 전에는 OTHER. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30, columnDefinition = "varchar(30) not null default 'OTHER'")
+    private PostCategory category = PostCategory.OTHER;
+
+    /** AI 서버는 OPEN 게시글만 매칭 후보로 조회한다. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20) not null default 'OPEN'")
+    private PostStatus status = PostStatus.OPEN;
+
+    public void assignCategory(PostCategory category) {
+        this.category = category == null ? PostCategory.OTHER : category;
+    }
 
     public Post(Long authorId, PostType type) {
         this.authorId = authorId;
