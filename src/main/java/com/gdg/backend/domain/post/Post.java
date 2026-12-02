@@ -62,6 +62,11 @@ public class Post extends BaseEntity {
     private String zoneLabel;
     private Long authorId;
 
+    private OffsetDateTime completedAt;
+
+    /** 완료 처리 때 지정한 인계 상대방. 분실글은 찾아준 사용자(finder), 습득글은 돌려받은 사용자(owner). */
+    private Long completedWithId;
+
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private PostImage image;
 
@@ -99,6 +104,9 @@ public class Post extends BaseEntity {
     public void edit(String title, String zone, BigDecimal locationX, BigDecimal locationY, String description,
                      OffsetDateTime lastSeenAt, OffsetDateTime noticedMissingAt, OffsetDateTime foundAt,
                      PostImage upload) {
+        if (isCompleted()) {
+            throw new DomainException("완료된 게시글은 수정할 수 없습니다.");
+        }
         if (zone != null && zone.isBlank()) {
             zone = null;
         }
@@ -142,6 +150,20 @@ public class Post extends BaseEntity {
         this.noticedMissingAt = noticedMissingAt;
         this.foundAt = foundAt;
         this.imageUrl = imageUrl;
+    }
+
+    public boolean isCompleted() {
+        return status == PostStatus.RESOLVED;
+    }
+
+    /** 이미 완료된 글에는 아무 일도 하지 않는다(멱등). */
+    public void complete(Long counterpartId, OffsetDateTime at) {
+        if (isCompleted()) {
+            return;
+        }
+        status = PostStatus.RESOLVED;
+        completedAt = at;
+        completedWithId = counterpartId;
     }
 
     /** AI 서버가 item_name을 공백 제거 후 1~100자로 제한하므로(코드포인트 기준) 같은 기준으로 맞춘다. */

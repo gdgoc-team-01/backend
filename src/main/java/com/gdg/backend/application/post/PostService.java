@@ -2,10 +2,14 @@ package com.gdg.backend.application.post;
 
 import com.gdg.backend.application.post.dto.PostRequest;
 import com.gdg.backend.domain.post.Post;
+import com.gdg.backend.domain.UserRepository;
 import com.gdg.backend.domain.post.PostRepository;
+import com.gdg.backend.domain.post.PostStatus;
 import com.gdg.backend.domain.post.PostType;
 import com.gdg.backend.infra.outbox.EmbeddingOutbox;
 import com.gdg.backend.infra.outbox.EmbeddingOutboxRepository;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import com.gdg.backend.application.NotFoundException;
 import com.gdg.backend.domain.DomainException;
@@ -25,6 +29,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final EmbeddingOutboxRepository embeddingOutboxRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserRepository userRepository;
 
     @Transactional
     public Post create(Long authorId, PostRequest request, PostImage image) {
@@ -35,8 +40,47 @@ public class PostService {
         return post;
     }
 
-    public List<Post> list(PostType type, String zone, Sort sort) {
-        return postRepository.search(type, zone, sort);
+    public List<Post> list(PostType type, String zone, PostStatus status, Sort sort) {
+        return postRepository.search(type, zone, status, sort);
+    }
+
+    /** 마이페이지 모음. 관심 글과 최근 본 글은 아직 지원하지 않는다. */
+    public List<Post> mine(Long userId, String collection) {
+        Sort newest = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+        if (collection == null) {
+            throw new DomainException("collection을 입력해주세요.");
+        }
+        return switch (collection) {
+            case "authored" -> postRepository.findByAuthorId(userId, newest);
+            case "recovered" -> postRepository.findRecovered(userId, newest);
+            case "returned" -> postRepository.findReturned(userId, newest);
+            case "favorites", "recent" -> throw new DomainException("아직 지원하지 않는 모음입니다: " + collection);
+            default -> throw new DomainException(
+                    "collection은 favorites, authored, recent, recovered, returned 중 하나여야 합니다.");
+        };
+    }
+
+    /** 작성자가 게시글을 완료 처리한다. 이미 완료된 글이면 아무것도 바꾸지 않는다. */
+    @Transactional
+    public void complete(Long id, Long authorId, PostType kind, Long counterpartId) {
+        Post post = ownedPost(id, authorId);
+        if (post.getType() != kind) {
+            throw new DomainException("게시글 종류가 일치하지 않습니다.");
+        }
+        if (post.isCompleted()) {
+            return;
+        }
+        if (counterpartId == null) {
+            throw new DomainException(kind == PostType.LOST
+                    ? "물건을 찾아준 사용자(finderId)를 입력해주세요." : "물건을 돌려받은 사용자(ownerId)를 입력해주세요.");
+        }
+        if (counterpartId.equals(authorId)) {
+            throw new DomainException("본인을 상대방으로 지정할 수 없습니다.");
+        }
+        if (!userRepository.existsById(counterpartId)) {
+            throw new NotFoundException("상대방 사용자를 찾을 수 없습니다.");
+        }
+        post.complete(counterpartId, OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     public Post get(Long id) {

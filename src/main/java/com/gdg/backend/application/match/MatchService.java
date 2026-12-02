@@ -76,7 +76,7 @@ public class MatchService {
                 .limit(MAX_CANDIDATES)
                 .toList();
         Map<Long, Post> posts = postRepository.findAllById(ids).stream()
-                .filter(post -> post.getType() == wanted)
+                .filter(post -> post.getType() == wanted && !post.isCompleted())
                 .collect(Collectors.toMap(Post::getId, Function.identity()));
         return ids.stream().map(posts::get).filter(Objects::nonNull).toList();
     }

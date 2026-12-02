@@ -7,6 +7,7 @@ import com.gdg.backend.config.SwaggerConfiguration;
 import com.gdg.backend.domain.DomainException;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostImage;
+import com.gdg.backend.domain.post.PostStatus;
 import com.gdg.backend.domain.post.PostType;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.Operation;
@@ -50,6 +51,7 @@ public class PostController {
     })
     List<PostView> list(@RequestParam(required = false) String kind,
                         @RequestParam(required = false) String zoneLabel,
+                        @RequestParam(required = false) String status,
                         @RequestParam(defaultValue = "newest") String sort) {
         if (zoneLabel != null && !zoneLabel.matches("zone[1-5]")) {
             throw new DomainException("올바른 구역을 선택해주세요.");
@@ -59,8 +61,18 @@ public class PostController {
             case "oldest" -> Sort.Direction.ASC;
             default -> throw new DomainException("정렬은 newest 또는 oldest를 사용해주세요.");
         };
-        return posts.list(kind == null ? null : parseKind(kind), zoneLabel, Sort.by(direction, "createdAt", "id"))
+        return posts.list(kind == null ? null : parseKind(kind), zoneLabel,
+                        status == null ? null : parseStatus(status), Sort.by(direction, "createdAt", "id"))
                 .stream().map(PostView::from).toList();
+    }
+
+    @PatchMapping("/{id}/complete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void complete(@AuthenticationPrincipal OidcUser user, @PathVariable Long id,
+                  @RequestBody CompleteRequest request) {
+        PostType kind = parseKind(request.kind());
+        String counterpart = kind == PostType.LOST ? request.finderId() : request.ownerId();
+        posts.complete(id, accounts.getUser(user.getSubject()).getId(), kind, parseUserId(counterpart));
     }
 
     @GetMapping("/{id}")
@@ -154,6 +166,30 @@ public class PostController {
         throw new DomainException("kind는 lost 또는 found여야 합니다.");
     }
 
+    private static PostStatus parseStatus(String status) {
+        if ("incomplete".equals(status)) return PostStatus.OPEN;
+        if ("completed".equals(status)) return PostStatus.RESOLVED;
+        throw new DomainException("status는 incomplete 또는 completed여야 합니다.");
+    }
+
+    static String statusLabel(PostStatus status) {
+        return status == PostStatus.RESOLVED ? "completed" : "incomplete";
+    }
+
+    private static Long parseUserId(String id) {
+        if (id == null || id.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(id.strip());
+        } catch (NumberFormatException e) {
+            throw new DomainException("사용자 ID 형식이 올바르지 않습니다.");
+        }
+    }
+
+    /** 분실글은 finderId, 습득글은 ownerId만 사용한다. */
+    public record CompleteRequest(String kind, String finderId, String ownerId) {}
+
     public record PostForm(String kind, String title,
                            @Schema(description = "선택 구역. 생략하거나 빈 문자열이면 구역 없음",
                                    requiredMode = Schema.RequiredMode.NOT_REQUIRED,
@@ -181,7 +217,7 @@ public class PostController {
     record PostView(String id, String kind, String title,
                     @Schema(description = "구역. 입력하지 않으면 null") String zoneLabel, String description,
                     Instant createdAt,
-                    @Schema(description = "입력된 시각. 입력하지 않으면 빈 객체({})") Times time, String imageUrl) {
+                    @Schema(description = "입력된 시각. 입력하지 않으면 빈 객체({})") Times time, String imageUrl, String status) {
         static PostView from(Post post) {
             Times time = post.getType() == PostType.LOST
                     ? new Times(post.getLastSeenAt(), post.getNoticedMissingAt(), null)
@@ -189,7 +225,7 @@ public class PostController {
             String image = post.getImage() == null ? post.getImageUrl() : "/api/posts/" + post.getId() + "/image";
             return new PostView(post.getId().toString(), post.getType().name().toLowerCase(Locale.ROOT),
                     post.getItemName(), post.getZoneLabel(), post.getDescription(), post.getCreatedAt().toInstant(),
-                    time, image);
+                    time, image, statusLabel(post.getStatus()));
         }
     }
 }
