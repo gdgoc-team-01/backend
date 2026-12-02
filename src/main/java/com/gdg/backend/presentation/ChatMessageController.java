@@ -22,18 +22,16 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/chatrooms/{roomId}")
 @RequiredArgsConstructor
-@Tag(name = "Chat Messages", description = "채팅 메시지, 이미지 및 실시간 이벤트 API")
+@Tag(name = "Chat Messages", description = "채팅 메시지 및 이미지 API")
 @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH)
 class ChatMessageController {
 
     private final LoginService accounts;
     private final ChatMessageService messages;
-    private final ChatMessageStreams streams;
 
     @PostMapping(value = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -87,17 +85,5 @@ class ChatMessageController {
     })
     List<ChatMessageView> history(@PathVariable Long roomId, @AuthenticationPrincipal OidcUser user) {
         return messages.history(roomId, accounts.getUser(user.getSubject()).getId());
-    }
-
-    @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @Operation(summary = "채팅 이벤트 구독", description = "Server-Sent Events 스트림을 구독합니다.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "SSE 연결 성공"),
-            @ApiResponse(responseCode = "401", description = "로그인 필요"),
-            @ApiResponse(responseCode = "404", description = "채팅방을 찾을 수 없음")
-    })
-    SseEmitter subscribe(@PathVariable Long roomId, @AuthenticationPrincipal OidcUser user) throws IOException {
-        messages.requireParticipant(roomId, accounts.getUser(user.getSubject()).getId());
-        return streams.subscribe(roomId.toString());
     }
 }

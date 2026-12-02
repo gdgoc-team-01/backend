@@ -5,6 +5,12 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/rename-legacy-post-columns.sql
+      separator: "^^"
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -12,6 +18,7 @@ spring:
 
 server:
   port: 8080
+  forward-headers-strategy: framework
 
 management:
   endpoints:
