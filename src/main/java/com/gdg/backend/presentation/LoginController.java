@@ -5,6 +5,7 @@ import com.gdg.backend.config.SwaggerConfiguration;
 import com.gdg.backend.presentation.dto.AccountResponse;
 import com.gdg.backend.presentation.dto.UserResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -73,14 +74,16 @@ class LoginController {
     @GetMapping("/csrf")
     @Operation(
             summary = "CSRF 토큰 조회",
-            description = "상태 변경 API 호출 시 응답의 headerName과 token을 HTTP 헤더로 전달합니다.",
+            description = "로그인한 현재 세션의 CSRF 토큰을 발급합니다. 입력값은 없습니다. "
+                    + "외부 클라이언트는 응답의 headerName과 token을 HTTP 헤더로 전달하고, "
+                    + "Swagger UI는 상태 변경 요청 전에 이 API를 자동 호출합니다.",
             security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH)
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "CSRF 토큰 조회 성공"),
             @ApiResponse(responseCode = "401", description = "로그인 필요")
     })
-    CsrfResponse csrf(CsrfToken csrfToken) {
+    CsrfResponse csrf(@Parameter(hidden = true) CsrfToken csrfToken) {
         return new CsrfResponse(csrfToken.getHeaderName(), csrfToken.getToken());
     }
 
