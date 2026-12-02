@@ -15,6 +15,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.core.io.Resource;
 
@@ -24,13 +25,13 @@ public class AiServerClient {
     private final RestClient restClient;
 
     public AiMatchResponse matchLost(LostMatchRequest request) {
-        return Objects.requireNonNull(restClient.post()
+        return requireMatchResponse(restClient.post()
                 .uri("/ai/match/lost")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
-                .body(AiMatchResponse.class), "AI match response body is empty");
+                .body(AiMatchResponse.class));
     }
 
     public AiMatchResponse matchFound(FoundMatchRequest request) {
@@ -45,13 +46,13 @@ public class AiServerClient {
 
         addImage(body, request.image());
 
-        return Objects.requireNonNull(restClient.post()
+        return requireMatchResponse(restClient.post()
                 .uri("/ai/match/found")
                 .contentType(MediaType.MULTIPART_FORM_DATA)
                 .accept(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
-                .body(AiMatchResponse.class), "AI match response body is empty");
+                .body(AiMatchResponse.class));
     }
 
     public AiEmbeddingResponse embedLost(LostEmbedRequest request) {
@@ -96,6 +97,13 @@ public class AiServerClient {
                 .body(body)
                 .retrieve()
                 .body(byte[].class);
+    }
+
+    private static AiMatchResponse requireMatchResponse(AiMatchResponse response) {
+        if (response == null) {
+            throw new RestClientException("AI match response body is empty");
+        }
+        return response;
     }
 
     private void addImage(MultiValueMap<String, Object> body, MultipartFile image) {
