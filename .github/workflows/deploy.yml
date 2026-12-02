@@ -110,9 +110,16 @@ jobs:
 
           cd ~/backend
 
+          docker network inspect hobanwoo-net >/dev/null 2>&1 \
+            || docker network create hobanwoo-net
+
           docker compose -p backend -f docker-compose.prod.yml config --quiet
           docker compose -p backend -f docker-compose.prod.yml pull backend
           docker compose -p backend -f docker-compose.prod.yml up -d --remove-orphans
+
+          # AI 서버의 임베딩 검색에 필요한 pgvector 확장 (이미 있으면 무시)
+          docker exec hobanwoo-postgres sh -c \
+            'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE EXTENSION IF NOT EXISTS vector;"'
 
       - name: Check deployment
         env:
