@@ -2,6 +2,7 @@ package com.gdg.backend.presentation;
 
 import com.gdg.backend.application.LoginService;
 import com.gdg.backend.application.post.ImageMaskingService;
+import com.gdg.backend.application.post.PostBookmarkService;
 import com.gdg.backend.application.post.PostService;
 import com.gdg.backend.application.post.dto.PostRequest;
 import com.gdg.backend.config.SwaggerConfiguration;
@@ -43,6 +44,7 @@ import tools.jackson.databind.ObjectMapper;
 public class PostController {
     private final PostService posts;
     private final ImageMaskingService masking;
+    private final PostBookmarkService bookmarks;
     private final LoginService accounts;
     private final ObjectMapper mapper;
 
@@ -78,14 +80,19 @@ public class PostController {
         posts.complete(id, accounts.getUser(user.getSubject()).getId(), kind, parseUserId(counterpart));
     }
 
+    /** 로그인한 사용자가 상세를 열면 최근 본 글로 기록한다. 로그인하지 않아도 조회할 수 있다. */
     @GetMapping("/{id}")
     @Operation(summary = "게시글 상세 조회")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "조회 성공"),
             @ApiResponse(responseCode = "404", description = "게시글을 찾을 수 없음")
     })
-    PostView get(@PathVariable Long id) {
-        return PostView.from(posts.get(id));
+    PostView get(@AuthenticationPrincipal OidcUser user, @PathVariable Long id) {
+        Post post = posts.get(id);
+        if (user != null) {
+            bookmarks.recordView(accounts.getUser(user.getSubject()).getId(), post);
+        }
+        return PostView.from(post);
     }
 
     @GetMapping("/{id}/image")

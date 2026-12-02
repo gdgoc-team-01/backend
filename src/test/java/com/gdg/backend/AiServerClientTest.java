@@ -1,6 +1,7 @@
 package com.gdg.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
@@ -8,6 +9,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.gdg.backend.application.AiCalls;
+import com.gdg.backend.application.AiServerUnavailableException;
 import com.gdg.backend.infra.ai.AiServerClient;
 import com.gdg.backend.infra.ai.dto.AiLocation;
 import com.gdg.backend.infra.ai.dto.FoundMatchRequest;
@@ -120,6 +123,18 @@ class AiServerClientTest {
                 OffsetDateTime.parse("2026-11-17T05:00:00Z"),
                 new AiLocation(BigDecimal.TEN, BigDecimal.TEN)));
 
+        server.verify();
+    }
+
+    @Test
+    void anEmptyUpstreamMatchResponseIsReportedAsServiceUnavailable() {
+        server.expect(requestTo("http://ai.test/ai/match/found")).andRespond(withSuccess());
+        var request = new FoundMatchRequest("지갑", null, image(),
+                OffsetDateTime.parse("2026-11-17T05:00:00Z"),
+                new AiLocation(BigDecimal.ZERO, BigDecimal.ONE));
+
+        assertThatThrownBy(() -> AiCalls.translate(() -> client.matchFound(request)))
+                .isInstanceOf(AiServerUnavailableException.class);
         server.verify();
     }
 
