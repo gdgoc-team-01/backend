@@ -96,23 +96,24 @@ public class PostService {
     @Transactional
     public Post update(Long id, Long authorId, PostRequest request, PostImage image) {
         Post post = ownedPost(id, authorId);
-        requireEditable(post, request.type());
+        requireEditable(post.getType(), post.getStatus(), request.type());
         edit(post, request, image);
         requestEmbedding(post);
         return post;
     }
 
     public void checkPhotoUpdateAllowed(Long id, Long authorId) {
-        Post post = get(id);
-        requireAuthor(post, authorId);
-        requireEditable(post, PostType.FOUND);
+        PostRepository.EditAccess access = postRepository.findEditAccessById(id)
+                .orElseThrow(() -> new NotFoundException("게시글을 찾을 수 없습니다. id=" + id));
+        requireAuthor(access.getAuthorId(), authorId);
+        requireEditable(access.getType(), access.getStatus(), PostType.FOUND);
     }
 
-    private static void requireEditable(Post post, PostType requestedType) {
-        if (post.getType() != requestedType) {
+    private static void requireEditable(PostType currentType, PostStatus status, PostType requestedType) {
+        if (currentType != requestedType) {
             throw new DomainException("게시글 종류는 변경할 수 없습니다.");
         }
-        if (post.isCompleted()) {
+        if (status == PostStatus.RESOLVED) {
             throw new DomainException("완료된 게시글은 수정할 수 없습니다.");
         }
     }
@@ -125,12 +126,12 @@ public class PostService {
     private Post ownedPost(Long id, Long authorId) {
         Post post = postRepository.findLockedById(id)
                 .orElseThrow(() -> new NotFoundException("게시글을 찾을 수 없습니다. id=" + id));
-        requireAuthor(post, authorId);
+        requireAuthor(post.getAuthorId(), authorId);
         return post;
     }
 
-    private static void requireAuthor(Post post, Long authorId) {
-        if (!authorId.equals(post.getAuthorId())) {
+    private static void requireAuthor(Long postAuthorId, Long authorId) {
+        if (!authorId.equals(postAuthorId)) {
             throw new AccessDeniedException("작성자만 게시글을 변경할 수 있습니다.");
         }
     }

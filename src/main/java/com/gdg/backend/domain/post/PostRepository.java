@@ -50,6 +50,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Post> findLockedById(Long id);
 
+    Optional<EditAccess> findEditAccessById(Long id);
+
+    interface EditAccess {
+        Long getAuthorId();
+        PostType getType();
+        PostStatus getStatus();
+    }
+
     @EntityGraph(attributePaths = "image")
     Optional<Post> findWithImageById(Long id);
 }
