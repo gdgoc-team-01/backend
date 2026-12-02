@@ -1,11 +1,13 @@
 package com.gdg.backend.domain.post;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
@@ -45,8 +47,16 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             """)
     List<Long> findMatchingAuthorIds(PostType type, PostCategory category, Long excludedAuthorId);
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    Optional<Post> findForChatById(Long id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Post> findLockedById(Long id);
+
+    Optional<EditAccess> findEditAccessById(Long id);
+
+    interface EditAccess {
+        Long getAuthorId();
+        PostType getType();
+        PostStatus getStatus();
+    }
 
     @EntityGraph(attributePaths = "image")
     Optional<Post> findWithImageById(Long id);
