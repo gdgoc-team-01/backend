@@ -6,6 +6,7 @@ import com.gdg.backend.domain.notification.NotificationSettings;
 import com.gdg.backend.domain.notification.NotificationSettingsRepository;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostRepository;
+import com.gdg.backend.domain.post.PostStatus;
 import com.gdg.backend.domain.post.PostType;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -36,8 +37,9 @@ public class MatchNotificationService {
     /** 만든 알림 개수를 돌려준다. 이미 알린 글이거나 글이 없으면 0이다. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int notifyMatches(Long postId) {
-        Post post = posts.findById(postId).orElse(null);
-        if (post == null || post.getAuthorId() == null || !post.markMatchNotified(OffsetDateTime.now(ZoneOffset.UTC))) {
+        Post post = posts.findLockedById(postId).orElse(null);
+        if (post == null || post.getAuthorId() == null || post.getStatus() != PostStatus.OPEN
+                || !post.markMatchNotified(OffsetDateTime.now(ZoneOffset.UTC))) {
             return 0;
         }
         PostType wanted = post.getType() == PostType.LOST ? PostType.FOUND : PostType.LOST;

@@ -27,7 +27,7 @@ public class EmbeddingResultRecorder {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(Long outboxId, Long postId, AiEmbeddingResponse response) {
-        postRepository.findById(postId).ifPresent(post -> {
+        postRepository.findLockedById(postId).ifPresent(post -> {
             embeddingStore.save(postId, response.embedding());
             post.assignCategory(PostCategory.fromAi(response.category()));
             // 커밋된 뒤에만 처리되므로 알림이 실패해도 임베딩·카테고리 기록은 되돌려지지 않는다.

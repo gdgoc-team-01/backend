@@ -26,6 +26,9 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -166,6 +169,42 @@ class MatchNotificationTest {
 
         assertThat(notificationsOf(first)).hasSize(1);
         assertThat(notificationsOf(later)).isEmpty();
+    }
+
+    @Test
+    void simultaneousCategoryEventsNotifyOnlyOnce() throws Exception {
+        User owner = user("mn-sync-o");
+        User finder = user("mn-sync-f");
+        post(owner, PostType.LOST, PostCategory.WALLET);
+        Long foundId = post(finder, PostType.FOUND, PostCategory.WALLET).getId();
+        var start = new CountDownLatch(1);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                start.await();
+                return service.notifyMatches(foundId);
+            });
+            var second = executor.submit(() -> {
+                start.await();
+                return service.notifyMatches(foundId);
+            });
+            start.countDown();
+
+            assertThat(first.get(10, TimeUnit.SECONDS) + second.get(10, TimeUnit.SECONDS)).isEqualTo(1);
+        }
+        assertThat(notificationsOf(owner)).hasSize(1);
+    }
+
+    @Test
+    void completedPostDoesNotSendAnAlertWhenItsCategoryArrives() throws Exception {
+        User owner = user("mn-closed-o");
+        User finder = user("mn-closed-f");
+        post(owner, PostType.LOST, PostCategory.WALLET);
+        Long foundId = post(finder, PostType.FOUND, PostCategory.WALLET).getId();
+        jdbc.update("update posts set status = 'RESOLVED' where id = ?", foundId);
+
+        assertThat(service.notifyMatches(foundId)).isZero();
+        assertThat(notificationsOf(owner)).isEmpty();
     }
 
     @Test
