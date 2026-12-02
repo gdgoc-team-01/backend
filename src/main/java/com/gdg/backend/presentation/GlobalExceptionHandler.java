@@ -1,5 +1,6 @@
 package com.gdg.backend.presentation;
 
+import com.gdg.backend.application.AiServerUnavailableException;
 import com.gdg.backend.application.DuplicateException;
 import com.gdg.backend.application.NicknameGenerationException;
 import com.gdg.backend.application.NotFoundException;
@@ -37,6 +38,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NicknameGenerationException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public String handleNicknameGenerationException(NicknameGenerationException exception) {
+        return exception.getMessage();
+    }
+
+    @ExceptionHandler(AiServerUnavailableException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public String handleAiServerUnavailable(AiServerUnavailableException exception) {
         return exception.getMessage();
     }
 

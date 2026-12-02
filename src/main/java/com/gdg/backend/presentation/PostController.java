@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -143,8 +144,8 @@ public class PostController {
         if (times == null) {
             throw new DomainException("time에 ISO 8601 시각을 담은 JSON 객체를 입력해주세요.");
         }
-        return new PostRequest(type, form.title(), form.zoneLabel(), form.description(),
-                times.lastSeenAt(), times.noticedMissingAt(), times.foundAt());
+        return new PostRequest(type, form.title(), form.zoneLabel(), form.locationX(), form.locationY(),
+                form.description(), times.lastSeenAt(), times.noticedMissingAt(), times.foundAt());
     }
 
     private static PostType parseKind(String kind) {
@@ -157,7 +158,12 @@ public class PostController {
                            @Schema(description = "선택 구역. 생략하거나 빈 문자열이면 구역 없음",
                                    requiredMode = Schema.RequiredMode.NOT_REQUIRED,
                                    allowableValues = {"zone1", "zone2", "zone3", "zone4", "zone5"})
-                           String zoneLabel, String description,
+                           String zoneLabel,
+                           @Schema(description = "지도 가로 좌표. locationY와 함께 입력", minimum = "0", maximum = "1252")
+                           BigDecimal locationX,
+                           @Schema(description = "지도 세로 좌표. locationX와 함께 입력", minimum = "0", maximum = "1298")
+                           BigDecimal locationY,
+                           String description,
                            @Schema(description = "선택 시각 JSON 문자열. 생략, 빈 문자열, {}는 시각 없음. "
                                    + "lost: lastSeenAt과 noticedMissingAt을 함께 입력(lastSeenAt ≤ noticedMissingAt). "
                                    + "found: foundAt 입력. 시각은 ISO 8601 형식",

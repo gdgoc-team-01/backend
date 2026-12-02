@@ -55,8 +55,7 @@ public class EmbeddingEventListener {
     }
 
     private void embedText(Post post) {
-        aiClient.embedLost(new LostEmbedRequest(
-                post.getId(), post.getItemName(), post.getDescription()));
+        aiClient.embedLost(new LostEmbedRequest(post.getItemName(), post.getDescription()));
     }
 
     private void embedImage(Post post) {
@@ -76,6 +75,6 @@ public class EmbeddingEventListener {
                 return "image";
             }
         };
-        aiClient.embedFound(post.getId(), image, contentType);
+        aiClient.embedFound(image, contentType);
     }
 }

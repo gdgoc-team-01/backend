@@ -14,6 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -24,6 +25,8 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Post extends BaseEntity {
+
+    public static final int MAX_ITEM_NAME_LENGTH = 100;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -65,8 +68,9 @@ public class Post extends BaseEntity {
         this.type = type;
     }
 
-    public void edit(String title, String zone, String description, OffsetDateTime lastSeenAt,
-                     OffsetDateTime noticedMissingAt, OffsetDateTime foundAt, PostImage upload) {
+    public void edit(String title, String zone, BigDecimal locationX, BigDecimal locationY, String description,
+                     OffsetDateTime lastSeenAt, OffsetDateTime noticedMissingAt, OffsetDateTime foundAt,
+                     PostImage upload) {
         if (zone != null && zone.isBlank()) {
             zone = null;
         }
@@ -78,7 +82,7 @@ public class Post extends BaseEntity {
             imageUrl = null;
         }
         zoneLabel = zone;
-        update(title, description, null, null, lastSeenAt, noticedMissingAt, foundAt, imageUrl);
+        update(title, description, locationX, locationY, lastSeenAt, noticedMissingAt, foundAt, imageUrl);
     }
 
     public Post(PostType type, String itemName, String description,
@@ -89,8 +93,8 @@ public class Post extends BaseEntity {
         this.type = type;
         this.itemName = itemName;
         this.description = description;
-        this.locationX = locationX;
-        this.locationY = locationY;
+        this.locationX = roundCoordinate(locationX);
+        this.locationY = roundCoordinate(locationY);
         this.lastSeenAt = lastSeenAt;
         this.noticedMissingAt = noticedMissingAt;
         this.foundAt = foundAt;
@@ -104,20 +108,33 @@ public class Post extends BaseEntity {
 
         this.itemName = itemName;
         this.description = description;
-        this.locationX = locationX;
-        this.locationY = locationY;
+        this.locationX = roundCoordinate(locationX);
+        this.locationY = roundCoordinate(locationY);
         this.lastSeenAt = lastSeenAt;
         this.noticedMissingAt = noticedMissingAt;
         this.foundAt = foundAt;
         this.imageUrl = imageUrl;
     }
 
+    /** AI 서버가 item_name을 공백 제거 후 1~100자로 제한하므로(코드포인트 기준) 같은 기준으로 맞춘다. */
+    public static void requireValidItemName(String itemName) {
+        if (itemName == null || itemName.isBlank()) {
+            throw new DomainException("물건 이름을 입력해주세요.");
+        }
+        String stripped = itemName.strip();
+        if (stripped.codePointCount(0, stripped.length()) > MAX_ITEM_NAME_LENGTH) {
+            throw new DomainException("물건 이름은 " + MAX_ITEM_NAME_LENGTH + "자 이내여야 합니다.");
+        }
+    }
+
+    private static BigDecimal roundCoordinate(BigDecimal coordinate) {
+        return coordinate == null ? null : coordinate.setScale(2, RoundingMode.HALF_UP);
+    }
+
     private void validate(PostType type, String itemName, String description,
             BigDecimal locationX, BigDecimal locationY, OffsetDateTime lastSeenAt,
             OffsetDateTime noticedMissingAt, String imageUrl) {
-        if (itemName == null || itemName.isBlank() || itemName.length() > 255) {
-            throw new DomainException("물건 이름은 비어 있을 수 없으며 255자 이내여야 합니다.");
-        }
+        requireValidItemName(itemName);
 
         if ((locationX == null) != (locationY == null)) {
             throw new DomainException("지도 좌표 X와 Y를 함께 입력해주세요.");

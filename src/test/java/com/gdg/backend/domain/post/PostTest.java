@@ -17,7 +17,7 @@ class PostTest {
         Post post = new Post(1L, PostType.LOST);
 
         // When
-        post.edit("지갑", null, "검은 가죽 지갑", null, null, null, null);
+        post.edit("지갑", null, null, null, "검은 가죽 지갑", null, null, null, null);
 
         // Then
         assertNull(post.getZoneLabel());
@@ -34,7 +34,7 @@ class PostTest {
 
         // When / Then
         assertThrows(DomainException.class,
-                () -> post.edit("지갑", "zone6", "검은 가죽 지갑", null, null, null, null));
+                () -> post.edit("지갑", "zone6", null, null, "검은 가죽 지갑", null, null, null, null));
     }
 
     @ParameterizedTest
@@ -45,7 +45,7 @@ class PostTest {
         OffsetDateTime time = OffsetDateTime.parse("2026-11-19T03:00:00Z");
 
         // When / Then
-        assertThrows(DomainException.class, () -> post.edit("지갑", null, "검은 가죽 지갑",
+        assertThrows(DomainException.class, () -> post.edit("지갑", null, null, null, "검은 가죽 지갑",
                 onlyLastSeen ? time : null, onlyLastSeen ? null : time, null, null));
     }
 
@@ -57,7 +57,7 @@ class PostTest {
 
         // When / Then
         assertThrows(DomainException.class,
-                () -> post.edit("지갑", null, "검은 가죽 지갑", time.plusHours(1), time, null, null));
+                () -> post.edit("지갑", null, null, null, "검은 가죽 지갑", time.plusHours(1), time, null, null));
     }
 
     @ParameterizedTest
@@ -69,7 +69,7 @@ class PostTest {
 
         // When / Then
         assertThrows(DomainException.class,
-                () -> new Post(PostType.LOST, "지갑", "검은 가죽 지갑", x, y, null, null, null, null));
+                () -> new Post(1L, PostType.LOST).edit("지갑", null, x, y, "검은 가죽 지갑", null, null, null, null));
     }
 
     @Test
@@ -80,10 +80,10 @@ class PostTest {
 
         // When / Then
         assertThrows(DomainException.class,
-                () -> lost.edit("", null, "검은 가죽 지갑", null, null, null, null));
+                () -> lost.edit("", null, null, null, "검은 가죽 지갑", null, null, null, null));
         assertThrows(DomainException.class,
-                () -> lost.edit("지갑", null, null, null, null, null, null));
+                () -> lost.edit("지갑", null, null, null, null, null, null, null, null));
         assertThrows(DomainException.class,
-                () -> found.edit("지갑", null, null, null, null, null, null));
+                () -> found.edit("지갑", null, null, null, null, null, null, null, null));
     }
 }
