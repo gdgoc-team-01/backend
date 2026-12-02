@@ -1,10 +1,12 @@
 package com.gdg.backend.presentation;
 
 import com.gdg.backend.application.LoginService;
+import com.gdg.backend.application.post.ImageMaskingService;
 import com.gdg.backend.application.post.PostService;
 import com.gdg.backend.application.post.dto.PostRequest;
 import com.gdg.backend.config.SwaggerConfiguration;
 import com.gdg.backend.domain.DomainException;
+import com.gdg.backend.domain.common.ImageMediaType;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostImage;
 import com.gdg.backend.domain.post.PostStatus;
@@ -40,6 +42,7 @@ import tools.jackson.databind.ObjectMapper;
 @Tag(name = "Posts", description = "분실물 및 습득물 게시글 API")
 public class PostController {
     private final PostService posts;
+    private final ImageMaskingService masking;
     private final LoginService accounts;
     private final ObjectMapper mapper;
 
@@ -110,8 +113,11 @@ public class PostController {
             @ApiResponse(responseCode = "401", description = "로그인 필요")
     })
     PostView create(@AuthenticationPrincipal OidcUser user, @ModelAttribute PostForm form) throws IOException {
-        return PostView.from(posts.create(accounts.getUser(user.getSubject()).getId(),
-                request(form), form.upload()));
+        Long authorId = accounts.getUser(user.getSubject()).getId();
+        PostRequest request = request(form);
+        // 마스킹은 느린 AI 호출이므로 트랜잭션 밖에서 먼저 처리한다.
+        PostImage image = masking.forPost(request.type(), form.upload());
+        return PostView.from(posts.create(authorId, request, image));
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -127,8 +133,28 @@ public class PostController {
     })
     PostView update(@AuthenticationPrincipal OidcUser user, @PathVariable Long id,
                     @ModelAttribute PostForm form) throws IOException {
-        return PostView.from(posts.update(id, accounts.getUser(user.getSubject()).getId(),
-                request(form), form.upload()));
+        Long authorId = accounts.getUser(user.getSubject()).getId();
+        PostRequest request = request(form);
+        if (request.type() == PostType.FOUND && form.image() != null) {
+            posts.checkPhotoUpdateAllowed(id, authorId);
+        }
+        PostImage image = masking.forPost(request.type(), form.upload());
+        return PostView.from(posts.update(id, authorId, request, image));
+    }
+
+    /**
+     * 사진을 올릴 때 가려진 모습을 미리 보여 주기 위한 API. 저장하지 않고 가린 사진만 돌려준다.
+     * 실제 공개되는 사진은 게시글 등록·수정 때 서버에서 다시 가려서 저장한다.
+     */
+    @PostMapping(value = "/images/mask", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<byte[]> maskPreview(@RequestParam("image") MultipartFile image) throws IOException {
+        if (image.isEmpty()) {
+            throw new DomainException("이미지를 첨부해주세요.");
+        }
+        PostImage upload = new PostImage(image.getBytes());
+        byte[] masked = masking.mask(upload.getData(), upload.getMediaType());
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(ImageMediaType.detect(masked)))
+                .header("X-Content-Type-Options", "nosniff").header("Cache-Control", "no-store").body(masked);
     }
 
     @DeleteMapping("/{id}")

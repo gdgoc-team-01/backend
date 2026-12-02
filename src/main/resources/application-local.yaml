@@ -9,3 +9,8 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: true
+
+# 로컬 개발·테스트에서는 AI 서버 없이 동작하도록 습득물 사진 마스킹을 끈다. 운영(prod)에서는 기본값(켜짐)을 쓴다.
+ai:
+  mask:
+    enabled: false

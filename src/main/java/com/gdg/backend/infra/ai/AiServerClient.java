@@ -79,6 +79,25 @@ public class AiServerClient {
                 .body(AiEmbeddingResponse.class), "AI embedding response body is empty");
     }
 
+    /**
+     * 습득물 사진의 개인정보(신분증·카드 정보, QR, 얼굴)를 가린 JPEG를 받는다. 결과에는 EXIF가 없다.
+     * 응답 본문이 비어 있으면 null을 돌려준다.
+     */
+    public byte[] mask(Resource image, MediaType contentType) {
+        var body = new LinkedMultiValueMap<String, Object>();
+        var headers = new HttpHeaders();
+        headers.setContentType(contentType);
+        body.add("image", new HttpEntity<>(image, headers));
+
+        return restClient.post()
+                .uri("/ai/mask")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .accept(MediaType.IMAGE_JPEG)
+                .body(body)
+                .retrieve()
+                .body(byte[].class);
+    }
+
     private void addImage(MultiValueMap<String, Object> body, MultipartFile image) {
         String contentType = image.getContentType();
         var headers = new HttpHeaders();
