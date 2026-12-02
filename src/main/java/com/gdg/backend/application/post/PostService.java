@@ -66,7 +66,8 @@ public class PostService {
     }
 
     private Post ownedPost(Long id, Long authorId) {
-        Post post = get(id);
+        Post post = postRepository.findLockedById(id)
+                .orElseThrow(() -> new NotFoundException("게시글을 찾을 수 없습니다. id=" + id));
         if (!authorId.equals(post.getAuthorId())) {
             throw new AccessDeniedException("작성자만 게시글을 변경할 수 있습니다.");
         }

@@ -6,6 +6,7 @@ import com.gdg.backend.infra.ai.dto.AiEmbeddingResponse;
 import com.gdg.backend.infra.outbox.EmbeddingOutboxRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,12 +23,15 @@ public class EmbeddingResultRecorder {
     private final PostRepository postRepository;
     private final EmbeddingOutboxRepository outboxRepository;
     private final PostEmbeddingStore embeddingStore;
+    private final ApplicationEventPublisher events;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(Long outboxId, Long postId, AiEmbeddingResponse response) {
-        postRepository.findById(postId).ifPresent(post -> {
+        postRepository.findLockedById(postId).ifPresent(post -> {
             embeddingStore.save(postId, response.embedding());
             post.assignCategory(PostCategory.fromAi(response.category()));
+            // 커밋된 뒤에만 처리되므로 알림이 실패해도 임베딩·카테고리 기록은 되돌려지지 않는다.
+            events.publishEvent(new PostCategorized(postId));
         });
         outboxRepository.deleteById(outboxId);
     }

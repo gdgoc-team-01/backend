@@ -75,8 +75,20 @@ public class Post extends BaseEntity {
     @Column(nullable = false, length = 20, columnDefinition = "varchar(20) not null default 'OPEN'")
     private PostStatus status = PostStatus.OPEN;
 
+    /** 같은 카테고리의 반대 유형 글 작성자에게 새 글 알림을 보낸 시각. 아직 보내지 않았으면 null. */
+    private OffsetDateTime matchNotifiedAt;
+
     public void assignCategory(PostCategory category) {
         this.category = category == null ? PostCategory.OTHER : category;
+    }
+
+    /** 새 글 알림을 보냈다고 표시한다. 이미 보낸 글이면 false를 돌려주므로 수정으로 다시 분류돼도 두 번 보내지 않는다. */
+    public boolean markMatchNotified(OffsetDateTime at) {
+        if (matchNotifiedAt != null) {
+            return false;
+        }
+        matchNotifiedAt = at;
+        return true;
     }
 
     public Post(Long authorId, PostType type) {
