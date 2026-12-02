@@ -62,7 +62,7 @@ public class ChatRoomService {
 
     @Transactional
     public OpenChatRoomResult openChatRoom(Long postId, Long requesterId) {
-        Post post = posts.findForChatById(postId)
+        Post post = posts.findLockedById(postId)
                 .orElseThrow(() -> new NotFoundException("게시글을 찾을 수 없습니다."));
 
         Long authorId = post.getAuthorId();

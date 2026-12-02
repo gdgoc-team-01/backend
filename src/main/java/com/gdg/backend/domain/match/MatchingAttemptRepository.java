@@ -1,10 +1,12 @@
 package com.gdg.backend.domain.match;
 
+import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 public interface MatchingAttemptRepository extends JpaRepository<MatchingAttempt, Long> {
 
@@ -14,5 +16,9 @@ public interface MatchingAttemptRepository extends JpaRepository<MatchingAttempt
     @EntityGraph(attributePaths = "image")
     Optional<MatchingAttempt> findWithImageByIdAndUserId(Long id, Long userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<MatchingAttempt> findLockedByIdAndUserId(Long id, Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<MatchingAttempt> findByInputExpiresAtBefore(OffsetDateTime time);
 }

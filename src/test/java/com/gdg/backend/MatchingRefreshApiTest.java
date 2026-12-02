@@ -31,6 +31,8 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -240,6 +242,27 @@ class MatchingRefreshApiTest {
                 .andExpect(jsonPath("$[0].candidatePostIds[0]").value(a.getId().toString()));
     }
 
+    @Test
+    void refreshDoesNotRestoreInputsPurgedDuringTheAiCall() throws Exception {
+        User owner = support.register("rf-race");
+        MockHttpSession me = support.login("rf-race");
+        String id = createAttempt(me, foundDraft("지갑", ApiTestSupport.png()));
+        long imagesBefore = imageCount();
+
+        ai.beforeAnswer = () -> CompletableFuture.runAsync(() -> {
+            expire(owner, id);
+            attemptService.purgeExpiredInputs();
+        }).orTimeout(10, TimeUnit.SECONDS).join();
+
+        mvc.perform(support.signed(me, post("/api/matching/attempts/" + id + "/refresh")))
+                .andExpect(status().isGone());
+
+        MatchingAttempt purged = attempts.findWithImageByIdAndUserId(Long.valueOf(id), owner.getId()).orElseThrow();
+        assertThat(purged.getImage()).isNull();
+        assertThat(purged.getInputExpiresAt()).isNull();
+        assertThat(imageCount()).isEqualTo(imagesBefore - 1);
+    }
+
     private void expire(User owner, String id) {
         MatchingAttempt attempt = attempts.findWithImageByIdAndUserId(Long.valueOf(id), owner.getId()).orElseThrow();
         attempt.storeInput(attempt.getDescription(), attempt.getLocationX(), attempt.getLocationY(),
@@ -298,6 +321,7 @@ class MatchingRefreshApiTest {
         byte[] maskResult;
         private AiMatchResponse response;
         private RuntimeException failure;
+        Runnable beforeAnswer;
 
         RefreshAiClient() {
             super(RestClient.create());
@@ -312,6 +336,7 @@ class MatchingRefreshApiTest {
             maskResult = jpeg();
             response = new AiMatchResponse(List.of());
             failure = null;
+            beforeAnswer = () -> {};
         }
 
         void respond(Match... matches) {
@@ -347,6 +372,7 @@ class MatchingRefreshApiTest {
         }
 
         private AiMatchResponse answer() {
+            beforeAnswer.run();
             if (failure != null) {
                 throw failure;
             }

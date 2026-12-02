@@ -111,6 +111,23 @@ class ImageMaskingApiTest {
     }
 
     @Test
+    void rejectedUpdatesDoNotCallTheMaskingService() throws Exception {
+        MockHttpSession owner = support.registerAndLogin("mk-auth-own");
+        MockHttpSession other = support.registerAndLogin("mk-auth-oth");
+        String id = createFound(owner, ApiTestSupport.png());
+        ai.failure = new ResourceAccessException("timeout");
+
+        mvc.perform(support.signed(other, foundForm(multipart(HttpMethod.PUT, "/api/posts/" + id))
+                        .file("image", ApiTestSupport.png())))
+                .andExpect(status().isForbidden());
+        mvc.perform(support.signed(owner, foundForm(multipart(HttpMethod.PUT, "/api/posts/999999"))
+                        .file("image", ApiTestSupport.png())))
+                .andExpect(status().isNotFound());
+
+        assertThat(ai.calls).isEqualTo(1);
+    }
+
+    @Test
     void aiFailureRejectsTheUploadWithoutCreatingAPost() throws Exception {
         MockHttpSession owner = support.registerAndLogin("mk-fail");
         long before = posts.count();
