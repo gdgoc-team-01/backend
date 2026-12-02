@@ -67,11 +67,11 @@ public class Post extends BaseEntity {
 
     public void edit(String title, String zone, String description, OffsetDateTime lastSeenAt,
                      OffsetDateTime noticedMissingAt, OffsetDateTime foundAt, PostImage upload) {
-        if (zone == null || !zone.matches("zone[1-5]")) {
-            throw new DomainException("구역은 zone1부터 zone5까지 선택할 수 있습니다.");
+        if (zone != null && zone.isBlank()) {
+            zone = null;
         }
-        if (type == PostType.FOUND && foundAt == null) {
-            throw new DomainException("습득 시각을 입력해주세요.");
+        if (zone != null && !zone.matches("zone[1-5]")) {
+            throw new DomainException("구역은 zone1부터 zone5까지 선택할 수 있습니다.");
         }
         if (upload != null) {
             image = upload;
@@ -119,8 +119,8 @@ public class Post extends BaseEntity {
             throw new DomainException("물건 이름은 비어 있을 수 없으며 255자 이내여야 합니다.");
         }
 
-        if ((locationX == null || locationY == null) && zoneLabel == null) {
-            throw new DomainException("지도 좌표를 입력해주세요.");
+        if ((locationX == null) != (locationY == null)) {
+            throw new DomainException("지도 좌표 X와 Y를 함께 입력해주세요.");
         }
         if (locationX != null && locationY != null && (locationX.signum() < 0 || locationX.compareTo(BigDecimal.valueOf(1252)) > 0
                 || locationY.signum() < 0 || locationY.compareTo(BigDecimal.valueOf(1298)) > 0)) {
@@ -131,7 +131,10 @@ public class Post extends BaseEntity {
             if (description == null || description.isBlank()) {
                 throw new DomainException("분실물 설명을 입력해주세요.");
             }
-            if (lastSeenAt == null || noticedMissingAt == null || lastSeenAt.isAfter(noticedMissingAt)) {
+            if ((lastSeenAt == null) != (noticedMissingAt == null)) {
+                throw new DomainException("마지막 확인 시각과 분실 인지 시각을 함께 입력해주세요.");
+            }
+            if (lastSeenAt != null && lastSeenAt.isAfter(noticedMissingAt)) {
                 throw new DomainException("마지막 확인 시각은 분실 인지 시각보다 늦을 수 없습니다.");
             }
         }

@@ -10,6 +10,7 @@ import com.gdg.backend.domain.post.PostImage;
 import com.gdg.backend.domain.post.PostType;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -85,7 +86,11 @@ public class PostController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "게시글 생성", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @Operation(summary = "게시글 생성",
+            description = "게시물 탭 직접 등록과 AI 매칭 후 등록에 공통으로 사용합니다. "
+                    + "zoneLabel과 time은 생략할 수 있으며, 입력하지 않은 구역·시각은 저장하지 않습니다. "
+                    + "분실물 시각을 입력하면 lastSeenAt과 noticedMissingAt을 함께 보내야 합니다.",
+            security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "생성 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청"),
@@ -97,7 +102,9 @@ public class PostController {
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "게시글 수정", security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
+    @Operation(summary = "게시글 수정",
+            description = "zoneLabel과 time은 선택 항목이며 생략하거나 빈 값으로 보내면 기존 구역·시각을 비웁니다.",
+            security = @SecurityRequirement(name = SwaggerConfiguration.SESSION_AUTH))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "수정 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청"),
@@ -128,12 +135,13 @@ public class PostController {
         PostType type = parseKind(form.kind());
         Times times;
         try {
-            times = form.time() == null ? null : mapper.readValue(form.time(), Times.class);
+            times = form.time() == null || form.time().isBlank()
+                    ? new Times(null, null, null) : mapper.readValue(form.time(), Times.class);
         } catch (JacksonException e) {
             throw new DomainException("time에 ISO 8601 시각을 담은 JSON 객체를 입력해주세요.");
         }
         if (times == null) {
-            throw new DomainException("시간 정보를 입력해주세요.");
+            throw new DomainException("time에 ISO 8601 시각을 담은 JSON 객체를 입력해주세요.");
         }
         return new PostRequest(type, form.title(), form.zoneLabel(), form.description(),
                 times.lastSeenAt(), times.noticedMissingAt(), times.foundAt());
@@ -145,7 +153,16 @@ public class PostController {
         throw new DomainException("kind는 lost 또는 found여야 합니다.");
     }
 
-    public record PostForm(String kind, String title, String zoneLabel, String description,
+    public record PostForm(String kind, String title,
+                           @Schema(description = "선택 구역. 생략하거나 빈 문자열이면 구역 없음",
+                                   requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+                                   allowableValues = {"zone1", "zone2", "zone3", "zone4", "zone5"})
+                           String zoneLabel, String description,
+                           @Schema(description = "선택 시각 JSON 문자열. 생략, 빈 문자열, {}는 시각 없음. "
+                                   + "lost: lastSeenAt과 noticedMissingAt을 함께 입력(lastSeenAt ≤ noticedMissingAt). "
+                                   + "found: foundAt 입력. 시각은 ISO 8601 형식",
+                                   requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+                                   example = "{\"foundAt\":\"2026-11-19T05:00:00Z\"}")
                            String time, MultipartFile image) {
         PostImage upload() throws IOException {
             return image == null ? null : new PostImage(image.getBytes());
@@ -155,8 +172,10 @@ public class PostController {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record Times(OffsetDateTime lastSeenAt, OffsetDateTime noticedMissingAt, OffsetDateTime foundAt) {}
 
-    record PostView(String id, String kind, String title, String zoneLabel, String description,
-                    Instant createdAt, Times time, String imageUrl) {
+    record PostView(String id, String kind, String title,
+                    @Schema(description = "구역. 입력하지 않으면 null") String zoneLabel, String description,
+                    Instant createdAt,
+                    @Schema(description = "입력된 시각. 입력하지 않으면 빈 객체({})") Times time, String imageUrl) {
         static PostView from(Post post) {
             Times time = post.getType() == PostType.LOST
                     ? new Times(post.getLastSeenAt(), post.getNoticedMissingAt(), null)
