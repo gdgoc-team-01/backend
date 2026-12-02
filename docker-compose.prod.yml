@@ -15,6 +15,10 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_REDIRECTURI: "https://hobanwooradar.duckdns.org/login/oauth2/code/google"
+      AI_SERVER_BASE_URL: http://ai:8000
+    networks:
+      - default
+      - shared
     depends_on:
       postgres:
         condition: service_healthy
@@ -29,6 +33,9 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    networks:
+      - default
+      - shared
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
@@ -48,6 +55,12 @@ services:
       - caddy-config:/config
     depends_on:
       - backend
+
+networks:
+  # AI 서버(별도 compose 프로젝트)와 공유하는 네트워크. 배포 스크립트가 미리 만든다.
+  shared:
+    name: hobanwoo-net
+    external: true
 
 volumes:
   postgres-data:
