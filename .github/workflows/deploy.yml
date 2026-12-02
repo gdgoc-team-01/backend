@@ -48,6 +48,16 @@ jobs:
       - name: Test and build
         run: ./gradlew clean test bootJar
 
+      - name: Upload test failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure-reports
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          retention-days: 7
+
       - name: Login to GHCR
         if: github.event_name == 'push'
         env:

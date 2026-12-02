@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import javax.imageio.ImageIO;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -153,7 +154,8 @@ class PostApiTest {
     }
 
     private MockHttpSession session(String subject) {
-        users.save(User.fromGoogle(subject + "@example.com", subject, subject));
+        String nickname = UUID.randomUUID().toString().substring(0, 12);
+        users.save(User.fromGoogle(subject + "@example.com", nickname, subject));
         var principal = new DefaultOidcUser(List.of(), OidcIdToken.withTokenValue("test").subject(subject).build());
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of());
         var session = new MockHttpSession();

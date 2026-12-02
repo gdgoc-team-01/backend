@@ -14,6 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
@@ -57,7 +58,8 @@ class SwaggerApiTest {
         // When / Then
         mvc.perform(get("/swagger-ui/swagger-initializer.js"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("requestInterceptor: " + interceptor)))
+                .andExpect(result -> assertThat(result.getResponse().getContentAsString(UTF_8),
+                        containsString("requestInterceptor: " + interceptor)))
                 .andExpect(content().string(not(containsString("document.cookie"))));
     }
 
