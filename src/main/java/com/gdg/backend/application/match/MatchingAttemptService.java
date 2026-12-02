@@ -13,6 +13,9 @@ import com.gdg.backend.domain.match.MatchingAttemptRepository;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostImage;
 import com.gdg.backend.domain.post.PostType;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
@@ -22,6 +25,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 매칭을 실행하고 결과를 시도 기록으로 남긴다. 재실행을 위해 입력(설명, 좌표, 가려진 사진)을
@@ -39,6 +43,10 @@ public class MatchingAttemptService {
     private final MatchService matches;
     private final MatchingAttemptRepository attempts;
     private final ImageMaskingService masking;
+    private final TransactionTemplate transactions;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public MatchingAttempt attemptLost(Long userId, LostMatchCommand command, String zoneLabel) {
         requireValidZone(zoneLabel);
@@ -72,9 +80,7 @@ public class MatchingAttemptService {
      */
     public MatchingAttempt refresh(Long userId, Long attemptId) {
         MatchingAttempt attempt = owned(userId, attemptId);
-        if (!attempt.hasInput(now())) {
-            throw new AttemptExpiredException("보관 기간이 지나 다시 실행할 수 없습니다. 새로 매칭해주세요.");
-        }
+        requireRefreshable(attempt, now());
         MapPoint location = new MapPoint(attempt.getLocationX(), attempt.getLocationY());
         List<Post> found;
         if (attempt.getKind() == PostType.LOST) {
@@ -89,13 +95,20 @@ public class MatchingAttemptService {
                     new InMemoryMultipartFile(image.getData(), image.getMediaType()), attempt.getFoundAt(),
                     location));
         }
-        attempt.refresh(ids(found), now());
-        return attempts.save(attempt);
+        List<Long> candidates = ids(found);
+        return transactions.execute(status -> {
+            MatchingAttempt current = lockedAttempt(userId, attemptId);
+            OffsetDateTime matchedAt = now();
+            requireRefreshable(current, matchedAt);
+            current.refresh(candidates, matchedAt);
+            return current;
+        });
     }
 
     /** 본인의 시도와 보관한 입력을 모두 삭제한다. */
+    @Transactional
     public void delete(Long userId, Long attemptId) {
-        attempts.delete(owned(userId, attemptId));
+        attempts.delete(lockedAttempt(userId, attemptId));
     }
 
     public List<MatchingAttempt> history(Long userId) {
@@ -113,6 +126,20 @@ public class MatchingAttemptService {
     private MatchingAttempt owned(Long userId, Long attemptId) {
         return attempts.findWithImageByIdAndUserId(attemptId, userId)
                 .orElseThrow(() -> new NotFoundException("매칭 시도를 찾을 수 없습니다."));
+    }
+
+    private MatchingAttempt lockedAttempt(Long userId, Long attemptId) {
+        MatchingAttempt attempt = attempts.findLockedByIdAndUserId(attemptId, userId)
+                .orElseThrow(() -> new NotFoundException("매칭 시도를 찾을 수 없습니다."));
+        // Open EntityManager in View may still hold the pre-AI copy.
+        entityManager.refresh(attempt, LockModeType.PESSIMISTIC_WRITE);
+        return attempt;
+    }
+
+    private static void requireRefreshable(MatchingAttempt attempt, OffsetDateTime time) {
+        if (!attempt.hasInput(time)) {
+            throw new AttemptExpiredException("보관 기간이 지나 다시 실행할 수 없습니다. 새로 매칭해주세요.");
+        }
     }
 
     private static byte[] bytes(FoundMatchCommand command) {
