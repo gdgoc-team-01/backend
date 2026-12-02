@@ -71,22 +71,18 @@ public class Post extends BaseEntity {
     public void edit(String title, String zone, BigDecimal locationX, BigDecimal locationY, String description,
                      OffsetDateTime lastSeenAt, OffsetDateTime noticedMissingAt, OffsetDateTime foundAt,
                      PostImage upload) {
-        if (zone == null || !zone.matches("zone[1-5]")) {
+        if (zone != null && zone.isBlank()) {
+            zone = null;
+        }
+        if (zone != null && !zone.matches("zone[1-5]")) {
             throw new DomainException("구역은 zone1부터 zone5까지 선택할 수 있습니다.");
-        }
-        if (locationX == null || locationY == null) {
-            throw new DomainException("지도 좌표를 입력해주세요.");
-        }
-        if (type == PostType.FOUND && foundAt == null) {
-            throw new DomainException("습득 시각을 입력해주세요.");
         }
         if (upload != null) {
             image = upload;
             imageUrl = null;
         }
         zoneLabel = zone;
-        update(title, description, locationX.setScale(2, RoundingMode.HALF_UP),
-                locationY.setScale(2, RoundingMode.HALF_UP), lastSeenAt, noticedMissingAt, foundAt, imageUrl);
+        update(title, description, locationX, locationY, lastSeenAt, noticedMissingAt, foundAt, imageUrl);
     }
 
     public Post(PostType type, String itemName, String description,
@@ -97,8 +93,8 @@ public class Post extends BaseEntity {
         this.type = type;
         this.itemName = itemName;
         this.description = description;
-        this.locationX = locationX;
-        this.locationY = locationY;
+        this.locationX = roundCoordinate(locationX);
+        this.locationY = roundCoordinate(locationY);
         this.lastSeenAt = lastSeenAt;
         this.noticedMissingAt = noticedMissingAt;
         this.foundAt = foundAt;
@@ -112,8 +108,8 @@ public class Post extends BaseEntity {
 
         this.itemName = itemName;
         this.description = description;
-        this.locationX = locationX;
-        this.locationY = locationY;
+        this.locationX = roundCoordinate(locationX);
+        this.locationY = roundCoordinate(locationY);
         this.lastSeenAt = lastSeenAt;
         this.noticedMissingAt = noticedMissingAt;
         this.foundAt = foundAt;
@@ -131,13 +127,17 @@ public class Post extends BaseEntity {
         }
     }
 
+    private static BigDecimal roundCoordinate(BigDecimal coordinate) {
+        return coordinate == null ? null : coordinate.setScale(2, RoundingMode.HALF_UP);
+    }
+
     private void validate(PostType type, String itemName, String description,
             BigDecimal locationX, BigDecimal locationY, OffsetDateTime lastSeenAt,
             OffsetDateTime noticedMissingAt, String imageUrl) {
         requireValidItemName(itemName);
 
-        if ((locationX == null || locationY == null) && zoneLabel == null) {
-            throw new DomainException("지도 좌표를 입력해주세요.");
+        if ((locationX == null) != (locationY == null)) {
+            throw new DomainException("지도 좌표 X와 Y를 함께 입력해주세요.");
         }
         if (locationX != null && locationY != null && (locationX.signum() < 0 || locationX.compareTo(BigDecimal.valueOf(1252)) > 0
                 || locationY.signum() < 0 || locationY.compareTo(BigDecimal.valueOf(1298)) > 0)) {
@@ -148,7 +148,10 @@ public class Post extends BaseEntity {
             if (description == null || description.isBlank()) {
                 throw new DomainException("분실물 설명을 입력해주세요.");
             }
-            if (lastSeenAt == null || noticedMissingAt == null || lastSeenAt.isAfter(noticedMissingAt)) {
+            if ((lastSeenAt == null) != (noticedMissingAt == null)) {
+                throw new DomainException("마지막 확인 시각과 분실 인지 시각을 함께 입력해주세요.");
+            }
+            if (lastSeenAt != null && lastSeenAt.isAfter(noticedMissingAt)) {
                 throw new DomainException("마지막 확인 시각은 분실 인지 시각보다 늦을 수 없습니다.");
             }
         }

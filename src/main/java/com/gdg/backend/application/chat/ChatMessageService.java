@@ -11,7 +11,6 @@ import com.gdg.backend.domain.chat.ChatImage;
 import com.gdg.backend.domain.chat.ChatImageRepository;
 import com.gdg.backend.domain.DomainException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +21,6 @@ public class ChatMessageService {
     private final ChatRoomRepository rooms;
     private final ChatMessageRepository messages;
     private final ChatImageRepository images;
-    private final ApplicationEventPublisher events;
 
     public ChatRoom requireParticipant(Long roomId, Long userId) {
         return rooms.findById(roomId)
@@ -51,9 +49,7 @@ public class ChatMessageService {
             throw new DomainException("메시지 유형과 내용이 일치하지 않습니다.");
         }
         ChatMessage saved = messages.save(message);
-        ChatMessageView view = new ChatMessageView(saved);
-        events.publishEvent(view);
-        return view;
+        return new ChatMessageView(saved);
     }
 
     @Transactional(readOnly = true)
