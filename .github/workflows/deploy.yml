@@ -1,12 +1,15 @@
 name: Backend CI/CD
 
 on:
+  pull_request:
+    branches:
+      - dev
   push:
     branches:
-      - feat/server-deploy
+      - dev
 
 concurrency:
-  group: backend-production
+  group: backend-${{ github.event_name == 'push' && 'production' || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -34,10 +37,29 @@ jobs:
       - name: Grant Gradle permission
         run: chmod +x gradlew
 
+      - name: Setup Node.js for Swagger regression tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test Swagger CSRF interceptor
+        run: node --test src/test/js/swagger-csrf.test.cjs
+
       - name: Test and build
         run: ./gradlew clean test bootJar
 
+      - name: Upload test failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure-reports
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          retention-days: 7
+
       - name: Login to GHCR
+        if: github.event_name == 'push'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -45,15 +67,18 @@ jobs:
             -u "${{ github.actor }}" --password-stdin
 
       - name: Build Docker image
+        if: github.event_name == 'push'
         run: |
           docker build \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             -t "$IMAGE_NAME:${{ github.sha }}" .
 
       - name: Push Docker image
+        if: github.event_name == 'push'
         run: docker push "$IMAGE_NAME:${{ github.sha }}"
 
   deploy:
+    if: github.event_name == 'push'
     needs: build
     runs-on: [self-hosted, linux, x64, deploy]
 
@@ -85,9 +110,16 @@ jobs:
 
           cd ~/backend
 
+          docker network inspect hobanwoo-net >/dev/null 2>&1 \
+            || docker network create hobanwoo-net
+
           docker compose -p backend -f docker-compose.prod.yml config --quiet
           docker compose -p backend -f docker-compose.prod.yml pull backend
           docker compose -p backend -f docker-compose.prod.yml up -d --remove-orphans
+
+          # AI 서버의 임베딩 검색에 필요한 pgvector 확장 (이미 있으면 무시)
+          docker exec hobanwoo-postgres sh -c \
+            'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE EXTENSION IF NOT EXISTS vector;"'
 
       - name: Check deployment
         env:

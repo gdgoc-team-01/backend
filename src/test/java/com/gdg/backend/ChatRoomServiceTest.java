@@ -12,6 +12,7 @@ import com.gdg.backend.domain.chat.ChatRoomRepository;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.post.PostRepository;
 import com.gdg.backend.domain.post.PostType;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -163,7 +164,7 @@ class ChatRoomServiceTest {
     private Post createPost(User author) {
         var post = new Post(author.getId(), PostType.LOST);
         var now = OffsetDateTime.now();
-        post.edit("우산", "zone1", "파란 우산", now, now, null, null);
+        post.edit("우산", "zone1", new BigDecimal("100"), new BigDecimal("200"), "파란 우산", now, now, null, null);
         return posts.save(post);
     }
 }

@@ -41,3 +41,5 @@ out/
 .env
 .env.*
 !.env.example
+# 로컬 Claude 작업 폴더(워크트리 등)는 추적하지 않는다
+.claude/worktrees/

@@ -30,15 +30,20 @@ class GoogleLoginConfiguration {
                         paths.matcher("/oauth2/authorization/google"), paths.matcher("/login/oauth2/code/google"),
                         paths.matcher("/login/success"), paths.matcher("/login/failed"),
                         paths.matcher("/me"), paths.matcher("/csrf"), paths.matcher("/logout"),
-                        paths.matcher("/api/posts/**"), paths.matcher("/api/chatrooms/**"), updateUser, deleteUser))
+                        paths.matcher("/api/posts/**"), paths.matcher("/api/chatrooms/**"),
+                        paths.matcher("/api/matches/**"), paths.matcher("/api/matching/**"),
+                        paths.matcher("/api/me/**"), paths.matcher("/api/auth/**"), updateUser, deleteUser))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/login/success", "/me", "/csrf").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
-                        .requestMatchers("/api/posts/**", "/api/chatrooms/**").authenticated()
+                        .requestMatchers("/api/posts/**", "/api/chatrooms/**", "/api/matches/**",
+                                "/api/matching/**", "/api/me/**", "/api/auth/**").authenticated()
                         .requestMatchers(updateUser, deleteUser).authenticated()
                         .anyRequest().permitAll())
                 .logout(logout -> logout
-                        .logoutUrl("/logout")
+                        .logoutRequestMatcher(new OrRequestMatcher(
+                                paths.matcher(HttpMethod.POST, "/logout"),
+                                paths.matcher(HttpMethod.POST, "/api/auth/logout")))
                         .deleteCookies("JSESSIONID")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .exceptionHandling(exceptions -> exceptions
