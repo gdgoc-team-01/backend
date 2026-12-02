@@ -113,10 +113,11 @@ public class PostController {
             @ApiResponse(responseCode = "401", description = "로그인 필요")
     })
     PostView create(@AuthenticationPrincipal OidcUser user, @ModelAttribute PostForm form) throws IOException {
+        Long authorId = accounts.getUser(user.getSubject()).getId();
         PostRequest request = request(form);
         // 마스킹은 느린 AI 호출이므로 트랜잭션 밖에서 먼저 처리한다.
         PostImage image = masking.forPost(request.type(), form.upload());
-        return PostView.from(posts.create(accounts.getUser(user.getSubject()).getId(), request, image));
+        return PostView.from(posts.create(authorId, request, image));
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -132,9 +133,13 @@ public class PostController {
     })
     PostView update(@AuthenticationPrincipal OidcUser user, @PathVariable Long id,
                     @ModelAttribute PostForm form) throws IOException {
+        Long authorId = accounts.getUser(user.getSubject()).getId();
         PostRequest request = request(form);
+        if (request.type() == PostType.FOUND && form.image() != null) {
+            posts.checkPhotoUpdateAllowed(id, authorId);
+        }
         PostImage image = masking.forPost(request.type(), form.upload());
-        return PostView.from(posts.update(id, accounts.getUser(user.getSubject()).getId(), request, image));
+        return PostView.from(posts.update(id, authorId, request, image));
     }
 
     /**

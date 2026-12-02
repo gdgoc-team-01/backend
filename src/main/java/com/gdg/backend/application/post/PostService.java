@@ -96,12 +96,25 @@ public class PostService {
     @Transactional
     public Post update(Long id, Long authorId, PostRequest request, PostImage image) {
         Post post = ownedPost(id, authorId);
-        if (post.getType() != request.type()) {
-            throw new DomainException("게시글 종류는 변경할 수 없습니다.");
-        }
+        requireEditable(post, request.type());
         edit(post, request, image);
         requestEmbedding(post);
         return post;
+    }
+
+    public void checkPhotoUpdateAllowed(Long id, Long authorId) {
+        Post post = get(id);
+        requireAuthor(post, authorId);
+        requireEditable(post, PostType.FOUND);
+    }
+
+    private static void requireEditable(Post post, PostType requestedType) {
+        if (post.getType() != requestedType) {
+            throw new DomainException("게시글 종류는 변경할 수 없습니다.");
+        }
+        if (post.isCompleted()) {
+            throw new DomainException("완료된 게시글은 수정할 수 없습니다.");
+        }
     }
 
     private void edit(Post post, PostRequest request, PostImage image) {
@@ -112,10 +125,14 @@ public class PostService {
     private Post ownedPost(Long id, Long authorId) {
         Post post = postRepository.findLockedById(id)
                 .orElseThrow(() -> new NotFoundException("게시글을 찾을 수 없습니다. id=" + id));
+        requireAuthor(post, authorId);
+        return post;
+    }
+
+    private static void requireAuthor(Post post, Long authorId) {
         if (!authorId.equals(post.getAuthorId())) {
             throw new AccessDeniedException("작성자만 게시글을 변경할 수 있습니다.");
         }
-        return post;
     }
 
     private void requestEmbedding(Post post) {
