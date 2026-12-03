@@ -88,6 +88,7 @@ class MeApiTest {
         User finder = support.register("me-rel-fnd");
         MockHttpSession finderSession = support.login("me-rel-fnd");
         String lost = createLost(ownerSession, "잃어버린 지갑");
+        support.openChat("me-rel-fnd", lost);
         mvc.perform(support.signed(ownerSession, patch("/api/posts/" + lost + "/complete")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"kind\":\"lost\",\"finderId\":\"" + finder.getId() + "\"}")))

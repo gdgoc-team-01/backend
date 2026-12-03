@@ -44,6 +44,7 @@ class PostCompletionApiTest {
         MockHttpSession author = support.registerAndLogin("cp-lost-a");
         User finder = support.register("cp-lost-f");
         String id = create(author, "lost", "검은 지갑");
+        support.openChat("cp-lost-f", id);
 
         mvc.perform(get("/api/posts/" + id)).andExpect(jsonPath("$.status").value("incomplete"));
 
@@ -67,6 +68,8 @@ class PostCompletionApiTest {
         User owner = support.register("cp-found-o");
         User other = support.register("cp-found-x");
         String id = create(author, "found", "지갑");
+        support.openChat("cp-found-o", id);
+        support.openChat("cp-found-x", id);
         String body = "{\"kind\":\"found\",\"ownerId\":\"" + owner.getId() + "\"}";
 
         mvc.perform(support.signed(author, complete(id, body))).andExpect(status().isNoContent());
@@ -83,6 +86,7 @@ class PostCompletionApiTest {
         MockHttpSession stranger = support.registerAndLogin("cp-bad-s");
         User partner = support.register("cp-bad-p");
         String id = create(author, "lost", "열쇠");
+        support.openChat("cp-bad-p", id);
         String valid = "{\"kind\":\"lost\",\"finderId\":\"" + partner.getId() + "\"}";
 
         mvc.perform(complete(id, valid)).andExpect(status().is4xxClientError());
@@ -97,6 +101,29 @@ class PostCompletionApiTest {
         mvc.perform(get("/api/posts/" + id)).andExpect(jsonPath("$.status").value("incomplete"));
 
         mvc.perform(get("/api/posts").param("status", "done")).andExpect(status().isBadRequest());
+    }
+
+    /** 작성자는 채팅방 목록의 participantId로 상대방을 고른다. 이 글로 대화하지 않은 사람은 지정할 수 없다. */
+    @Test
+    void counterpartComesFromTheChatRoomsOfThePost() throws Exception {
+        MockHttpSession author = support.registerAndLogin("cp-chat-a");
+        User finder = support.register("cp-chat-f");
+        User stranger = support.register("cp-chat-x");
+        String id = create(author, "lost", "학생증");
+        String other = create(author, "lost", "필통");
+        support.openChat("cp-chat-f", id);
+        support.openChat("cp-chat-x", other);
+
+        mvc.perform(get("/api/chatrooms").session(author))
+                .andExpect(jsonPath("$[?(@.postId == '" + id + "')].participantId").value(finder.getId().toString()));
+
+        mvc.perform(support.signed(author, complete(id, "{\"kind\":\"lost\",\"finderId\":\"" + stranger.getId() + "\"}")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/posts/" + id)).andExpect(jsonPath("$.status").value("incomplete"));
+
+        mvc.perform(support.signed(author, complete(id, "{\"kind\":\"lost\",\"finderId\":\"" + finder.getId() + "\"}")))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/posts/" + id)).andExpect(jsonPath("$.status").value("completed"));
     }
 
     @Test
@@ -115,6 +142,7 @@ class PostCompletionApiTest {
         MockHttpSession author = support.registerAndLogin("cp-edit-a");
         User finder = support.register("cp-edit-f");
         String id = create(author, "lost", "가방");
+        support.openChat("cp-edit-f", id);
         mvc.perform(support.signed(author, complete(id, "{\"kind\":\"lost\",\"finderId\":\"" + finder.getId() + "\"}")))
                 .andExpect(status().isNoContent());
 

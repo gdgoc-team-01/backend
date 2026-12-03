@@ -3,6 +3,7 @@ package com.gdg.backend.application.post;
 import com.gdg.backend.application.post.dto.PostRequest;
 import com.gdg.backend.domain.post.Post;
 import com.gdg.backend.domain.UserRepository;
+import com.gdg.backend.domain.chat.ChatRoomRepository;
 import com.gdg.backend.domain.post.PostRepository;
 import com.gdg.backend.domain.post.PostStatus;
 import com.gdg.backend.domain.post.PostType;
@@ -30,6 +31,7 @@ public class PostService {
     private final EmbeddingOutboxRepository embeddingOutboxRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final UserRepository userRepository;
+    private final ChatRoomRepository chatRoomRepository;
 
     @Transactional
     public Post create(Long authorId, PostRequest request, PostImage image) {
@@ -78,6 +80,10 @@ public class PostService {
         }
         if (!userRepository.existsById(counterpartId)) {
             throw new NotFoundException("상대방 사용자를 찾을 수 없습니다.");
+        }
+        // 상대방은 이 글로 작성자와 대화한 사람이어야 한다. 아무 id나 넣어 완료 기록을 남기지 못하게 한다.
+        if (!chatRoomRepository.existsByPostIdAndRequester_UserId(id, counterpartId)) {
+            throw new DomainException("이 게시글로 대화한 사용자만 상대방으로 지정할 수 있습니다.");
         }
         post.complete(counterpartId, OffsetDateTime.now(ZoneOffset.UTC));
     }

@@ -35,4 +35,6 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
     Optional<ChatRoom> findForReadUpdate(Long roomId, Long userId);
 
     Optional<ChatRoom> findByPostIdAndRequester_UserId(Long postId, Long requesterId);
+
+    boolean existsByPostIdAndRequester_UserId(Long postId, Long requesterId);
 }

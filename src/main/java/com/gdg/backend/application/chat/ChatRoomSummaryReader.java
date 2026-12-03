@@ -25,6 +25,7 @@ class ChatRoomSummaryReader {
                 room, otherId, readId == null ? 0L : readId);
         return new ChatRoomSummary(room.getId().toString(), room.getPostId().toString(),
                 post == null ? null : post.getType().name().toLowerCase(Locale.ROOT),
+                otherUser == null ? null : otherUser.getId().toString(),
                 otherUser == null ? "탈퇴한 사용자" : otherUser.getNickname(),
                 post == null ? "삭제된 게시글" : post.getItemName(),
                 latest.map(message -> message.getContent() == null ? "사진" : message.getContent()).orElse(""),
