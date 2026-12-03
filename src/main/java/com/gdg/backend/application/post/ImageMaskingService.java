@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ImageMaskingService {
 
-    /** posts 사진 컬럼 크기. AI 서버의 결과 JPEG 상한(mask_max_bytes)과 같다. */
+    /** AI 서버가 돌려주는 가린 JPEG의 상한(mask_max_bytes 기본값 1MB). */
     static final int MAX_MASKED_BYTES = 1_048_576;
 
     private final ObjectProvider<AiServerClient> aiClient;
