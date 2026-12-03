@@ -138,6 +138,21 @@ class AiServerClientTest {
         server.verify();
     }
 
+    /** 503 메시지에 사유를 붙여 서버 로그 없이도 원인(타임아웃·연결·AI 오류 코드)을 구분할 수 있다. */
+    @Test
+    void unavailableMessagesNameTheReason() {
+        assertThatThrownBy(() -> AiCalls.translate(() -> {
+            throw new org.springframework.web.client.ResourceAccessException("t", new java.net.SocketTimeoutException());
+        })).isInstanceOf(AiServerUnavailableException.class).hasMessageContaining("응답 시간 초과");
+        assertThatThrownBy(() -> AiCalls.translate(() -> {
+            throw new org.springframework.web.client.ResourceAccessException("c", new java.net.ConnectException());
+        })).hasMessageContaining("AI 서버 연결 실패");
+        assertThatThrownBy(() -> AiCalls.translate(() -> {
+            throw org.springframework.web.client.HttpServerErrorException.create(
+                    org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR, "e", null, null, null);
+        })).isInstanceOf(AiServerUnavailableException.class).hasMessageContaining("AI 서버 오류 500");
+    }
+
     @Test
     void lostEmbeddingSendsOnlyNameAndDescriptionAndReadsCategory() {
         server.expect(requestTo("http://ai.test/ai/embed/lost")).andExpect(method(POST))

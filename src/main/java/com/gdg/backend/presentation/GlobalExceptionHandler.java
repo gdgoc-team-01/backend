@@ -6,6 +6,7 @@ import com.gdg.backend.application.DuplicateException;
 import com.gdg.backend.application.NicknameGenerationException;
 import com.gdg.backend.application.NotFoundException;
 import com.gdg.backend.domain.DomainException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -53,6 +55,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AiServerUnavailableException.class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public String handleAiServerUnavailable(AiServerUnavailableException exception) {
+        // 원인을 로그에 남긴다. 그동안은 응답 메시지만 남고 원인이 기록되지 않았다.
+        log.warn("AI 서버 호출 실패: {}", exception.getMessage(), exception);
         return exception.getMessage();
     }
 
