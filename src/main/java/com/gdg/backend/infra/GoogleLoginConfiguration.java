@@ -22,7 +22,7 @@ class GoogleLoginConfiguration {
     @Bean
     SecurityFilterChain googleLoginFilterChain(HttpSecurity http,
                                                ObjectProvider<ClientRegistrationRepository> clients,
-                                               LoginService accounts) throws Exception {
+                                               LoginService accounts, MobileLoginController mobile) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         var updateUser = paths.matcher(HttpMethod.PATCH, "/users/{id}");
         var deleteUser = paths.matcher(HttpMethod.DELETE, "/users/{id}");
@@ -33,7 +33,10 @@ class GoogleLoginConfiguration {
                         paths.matcher("/api/posts/**"), paths.matcher("/api/chatrooms/**"),
                         paths.matcher("/api/matches/**"), paths.matcher("/api/matching/**"),
                         paths.matcher("/api/me/**"), paths.matcher("/api/auth/**"), updateUser, deleteUser))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(paths.matcher(HttpMethod.POST, "/api/auth/mobile/session")))
                 .authorizeHttpRequests(requests -> requests
+                        .requestMatchers(HttpMethod.GET, "/api/auth/mobile/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/mobile/session").permitAll()
                         .requestMatchers("/login/success", "/me", "/csrf").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
                         .requestMatchers("/api/posts/**", "/api/chatrooms/**", "/api/matches/**",
@@ -57,8 +60,8 @@ class GoogleLoginConfiguration {
             authorizationRequests.setAuthorizationRequestCustomizer(request -> request
                     .additionalParameters(parameters -> parameters.put("prompt", "select_account")));
             http.oauth2Login(login -> login
-                    .defaultSuccessUrl("/login/success", true)
-                    .failureUrl("/login/failed")
+                    .successHandler(mobile::success)
+                    .failureHandler((request, response, failure) -> mobile.failure(request, response))
                     .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(authorizationRequests))
                     .userInfoEndpoint(endpoint -> endpoint.oidcUserService(request -> {
                         var principal = oidcUsers.loadUser(request);
