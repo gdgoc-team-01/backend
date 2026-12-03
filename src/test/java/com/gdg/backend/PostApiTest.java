@@ -225,6 +225,24 @@ class PostApiTest {
                 .andExpect(jsonPath("$.time.noticedMissingAt").exists());
     }
 
+    /** Swagger처럼 사진 칸을 글자(빈 값, 예시값 "string")로 보내면 사진이 없는 것으로 처리한다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "string"})
+    void textInTheImageFieldMeansNoImage(String image) throws Exception {
+        var lost = multipart("/api/posts").param("kind", "lost").param("title", "열쇠")
+                .param("description", "파란 열쇠고리").param("image", image);
+        mvc.perform(signed(session("post-text-image-lost-" + image), lost))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist());
+
+        // 습득글은 사진이 필수라서 글자만 오면 사진 없음으로 거절된다(변환 오류가 아니라).
+        var found = multipart("/api/posts").param("kind", "found").param("title", "지갑").param("image", image);
+        mvc.perform(signed(session("post-text-image-found-" + image), found))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("MultipartFile"))));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"not-json", "null", "{\"lastSeenAt\":\"invalid\"}"})
     void malformedTimeIsStillRejected(String time) throws Exception {

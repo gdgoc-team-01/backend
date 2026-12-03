@@ -32,6 +32,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import java.beans.PropertyEditorSupport;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.core.JacksonException;
@@ -47,6 +49,20 @@ public class PostController {
     private final PostBookmarkService bookmarks;
     private final LoginService accounts;
     private final ObjectMapper mapper;
+
+    /**
+     * image 칸에 파일이 아닌 글자(빈 값, Swagger 예시값 "string" 등)가 오면 사진이 없는 것으로 본다.
+     * 그대로 두면 글자를 파일로 바꾸지 못해 400이 나서 사진 없는 분실글도 등록할 수 없다.
+     */
+    @InitBinder
+    void treatTextImageAsNoImage(WebDataBinder binder) {
+        binder.registerCustomEditor(MultipartFile.class, "image", new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                setValue(null);
+            }
+        });
+    }
 
     @GetMapping
     @Operation(summary = "게시글 목록 조회", description = "종류, 구역, 정렬 순서로 게시글을 필터링합니다.")
