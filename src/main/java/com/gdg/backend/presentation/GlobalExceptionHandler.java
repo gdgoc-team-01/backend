@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -58,5 +60,21 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String handleDomainException(DomainException exception) {
         return exception.getMessage();
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
+    public String handleMaxUploadSize(MaxUploadSizeExceededException exception) {
+        return "사진은 10MB 이하로 올려주세요.";
+    }
+
+    /**
+     * multipart 본문을 읽지 못한 경우(대표적으로 boundary 누락). 클라이언트 요청 형식 문제이므로 500이 아니라 400으로 알린다.
+     * 앱에서 Content-Type 헤더를 직접 "multipart/form-data"로 지정하면 boundary가 빠져 이 오류가 난다.
+     */
+    @ExceptionHandler(MultipartException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String handleMultipart(MultipartException exception) {
+        return "multipart 요청을 읽을 수 없습니다. Content-Type 헤더를 직접 지정하지 말고 FormData를 그대로 보내주세요.";
     }
 }

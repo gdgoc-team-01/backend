@@ -16,7 +16,7 @@ public class PostImage {
 
     @Id @GeneratedValue
     private Long id;
-    @Column(nullable = false, length = 1048576)
+    @Column(nullable = false, length = 10_485_760) // 업로드 한도(10MB)와 같다
     private byte[] data;
     private String mediaType;
 
