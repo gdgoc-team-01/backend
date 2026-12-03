@@ -51,6 +51,7 @@ class ChatRoomServiceTest {
         assertThat(result.getChatRoomSummary().getPostId()).isEqualTo(post.getId().toString());
         assertThat(result.getChatRoomSummary().getPostKind()).isEqualTo("lost");
         assertThat(result.getChatRoomSummary().getParticipantName()).isEqualTo(author.getNickname());
+        assertThat(result.getChatRoomSummary().getParticipantId()).isEqualTo(author.getId().toString());
         assertThat(result.getChatRoomSummary().getLastMessage()).isEmpty();
         assertThat(result.getChatRoomSummary().getUnreadCount()).isZero();
     }

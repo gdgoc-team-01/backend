@@ -2,6 +2,12 @@ spring:
   application:
     name: backend
 
+  # 휴대폰 사진(수 MB)을 그대로 올릴 수 있도록 기본값(파일 1MB)보다 넉넉하게 둔다.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

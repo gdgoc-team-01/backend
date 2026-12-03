@@ -2,6 +2,7 @@ package com.gdg.backend;
 
 import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gdg.backend.domain.User;
@@ -46,6 +47,14 @@ final class ApiTestSupport {
     MockHttpSession registerAndLogin(String subject) {
         register(subject);
         return login(subject);
+    }
+
+    /** subject 사용자가 게시글 작성자에게 채팅을 건다. 완료 처리의 상대방은 이렇게 대화한 사람이어야 한다. */
+    void openChat(String subject, String postId) throws Exception {
+        mvc.perform(signed(login(subject), post("/api/chatrooms")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"postId\":" + postId + "}")))
+                .andExpect(status().is2xxSuccessful());
     }
 
     AbstractMockHttpServletRequestBuilder<?> signed(MockHttpSession session,
